@@ -31,9 +31,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ticker-track {
-      animation-play-state: paused;
-    }
     .animate-ping,
     .animate-pulse {
       animation: none !important;

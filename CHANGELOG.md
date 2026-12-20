@@ -2,6 +2,13 @@
 
 本專案遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/) 格式規範記錄各版本更新與功能演進。
 
+## [2026-12-20] - 讓第二排即時報價跑馬燈改由明確暫停/播放按鈕控制
+
+### 🐛 修復 ([`app/globals.css`](app/globals.css), [`components/tradingview/market-quotes.tsx`](components/tradingview/market-quotes.tsx))
+- **移除 `globals.css` 中 `.ticker-track` 的 `prefers-reduced-motion` 強制暫停**：當 macOS/系統開啟「減少動態效果 (`reduceMotion = 1`)」時，先前會讓第二排跑馬燈預設卡在靜止狀態但按鈕仍顯示播放中 (`||`)。改由左側明確的暫停/播放按鈕、滑鼠懸停 (`hover`) 與鍵盤焦點 (`focus-within`) 控制。
+
+---
+
 ## [2026-12-20] - 修復行情跑馬燈因焦點鎖定導致停止捲動
 
 ### 🐛 修復 ([`components/tradingview/market-quotes.tsx`](components/tradingview/market-quotes.tsx))

@@ -39,7 +39,6 @@ export function MarketQuotes({
   const [quotes, setQuotes] = useState<MarketQuote[]>(INITIAL_SYMBOLS)
   const [isDegraded, setIsDegraded] = useState(false)
   const [paused, setPaused] = useState(false)
-  const [forceRun, setForceRun] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -74,11 +73,7 @@ export function MarketQuotes({
   if (quotes.length === 0) return null
 
   const handleTogglePause = () => {
-    setPaused(prev => {
-      const next = !prev
-      setForceRun(!next)
-      return next
-    })
+    setPaused(prev => !prev)
   }
 
   return (
@@ -109,7 +104,7 @@ export function MarketQuotes({
 
       <div className="min-w-0 flex-1 overflow-hidden">
         <div
-          style={paused ? { animationPlayState: 'paused' } : forceRun ? { animationPlayState: 'running' } : undefined}
+          style={paused ? { animationPlayState: 'paused' } : undefined}
           className={`ticker-track flex w-max shrink-0 items-center hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] ${
             paused ? '[animation-play-state:paused]' : ''
           }`}
