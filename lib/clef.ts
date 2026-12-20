@@ -362,19 +362,23 @@ export async function evaluateSystemOne(
   request: SystemOneRequest,
   options?: SystemOneOptions
 ): Promise<SystemOneResponse | null> {
-  const authFingerprint = options?.openAiApiKey
-    ? options.openAiApiKey.slice(-6)
-    : options?.typesafeApiKey
-      ? options.typesafeApiKey.slice(-6)
-      : 'shared'
+  const authFingerprint = [
+    options?.openAiApiKey ? `o:${options.openAiApiKey.length}:${options.openAiApiKey.slice(-6)}` : '',
+    options?.typesafeApiKey ? `t:${options.typesafeApiKey.length}:${options.typesafeApiKey.slice(-6)}` : ''
+  ].filter(Boolean).join('|') || 'shared'
 
-  const cacheKey = JSON.stringify({
-    model: request.model || 'clef-flash',
-    state: request.state,
-    questions: request.questions,
-    images: request.images || null,
-    authFingerprint
-  })
+  let cacheKey: string
+  try {
+    cacheKey = JSON.stringify({
+      model: request.model || 'clef-flash',
+      state: request.state,
+      questions: request.questions,
+      images: request.images || null,
+      authFingerprint
+    })
+  } catch {
+    cacheKey = `uncacheable:${Date.now()}:${Math.random()}`
+  }
 
   // 1. Check cache
   if (!options?.skipCache) {
@@ -394,22 +398,23 @@ export async function evaluateSystemOne(
     const perEndpointTimeout = options?.timeoutMs
     const totalBudgetMs =
       options?.totalTimeoutMs ||
-      (perEndpointTimeout ? Math.min(2500, Math.round(perEndpointTimeout * 2.0)) : 2500)
+      (perEndpointTimeout ? Math.min(4500, Math.round(perEndpointTimeout * 3.0)) : 4500)
     const deadline = Date.now() + totalBudgetMs
 
     for (const ep of endpoints) {
       if (ep.skipIfNoAuth) {
-        // Clear any stale failure circuit for an unauthenticated endpoint
         circuitBreakers.delete(ep.url)
         continue
       }
-      if (isCircuitOpen(ep.url)) {
+      // Per-auth circuit breaker key so one user's invalid BYOK key never poisons shared traffic
+      const circuitKey = ep.authHeader ? `${ep.url}::auth` : ep.url
+      if (isCircuitOpen(circuitKey)) {
         continue
       }
 
       const remainingMs = deadline - Date.now()
       if (remainingMs <= 50) {
-        break // Total deadline reached, avoid compounding timeouts
+        break
       }
 
       const timeout = Math.min(perEndpointTimeout || ep.timeoutMs, remainingMs)
@@ -438,18 +443,21 @@ export async function evaluateSystemOne(
           })
 
           if (!res.ok) {
-            recordCircuitFailure(ep.url)
+            // Do not trip shared circuit breaker on caller auth/validation errors (400/401/403)
+            if (res.status >= 500 || res.status === 429) {
+              recordCircuitFailure(circuitKey)
+            }
             continue
           }
 
           const data = await res.json()
           const parsed = parseOpenAiDecisionsResponse(data, request.questions)
           if (parsed && parsed.answers && Object.keys(parsed.answers).length > 0) {
-            recordCircuitSuccess(ep.url)
+            recordCircuitSuccess(circuitKey)
             setCacheEntry(cacheKey, parsed)
             return parsed
           } else {
-            recordCircuitFailure(ep.url)
+            recordCircuitFailure(circuitKey)
             continue
           }
         }
@@ -479,7 +487,9 @@ export async function evaluateSystemOne(
         })
 
         if (!res.ok) {
-          recordCircuitFailure(ep.url)
+          if (res.status >= 500 || res.status === 429) {
+            recordCircuitFailure(circuitKey)
+          }
           continue
         }
 
@@ -490,14 +500,12 @@ export async function evaluateSystemOne(
           typeof data.answers === 'object' &&
           !Array.isArray(data.answers)
         ) {
-          recordCircuitSuccess(ep.url)
-          // Bounded cache with eviction
+          recordCircuitSuccess(circuitKey)
           setCacheEntry(cacheKey, data)
           return data
         }
-      } catch (err) {
-        recordCircuitFailure(ep.url)
-        // Move silently to next fallback endpoint
+      } catch {
+        recordCircuitFailure(circuitKey)
       }
     }
 

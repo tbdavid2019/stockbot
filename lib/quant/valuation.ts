@@ -89,24 +89,14 @@ function dcfSharePrice(
   wacc: number,
   terminalGrowth: number
 ): number | undefined {
+  // Never fabricate shares outstanding or steady-state FCF from arbitrary revenue multiples
   const shares = finitePositive(input.sharesOutstanding)
     ? input.sharesOutstanding
-    : input.price > 0 && input.revenue > 0
-      ? (input.revenue * 3) / input.price
-      : undefined
-  if (!shares || !finitePositive(shares)) return undefined
+    : undefined
+  if (!shares) return undefined
 
-  let fcf = input.freeCashFlow
-  // When historical FCF is negative or zero (e.g. high-capex growth expansion like SpaceX),
-  // compounding negative FCF makes cash burn explode into impossible negative stock prices.
-  // We normalize to a steady-state 15% FCF margin against revenue.
-  if (!Number.isFinite(fcf) || fcf <= 0) {
-    if (finitePositive(input.revenue)) {
-      fcf = input.revenue * 0.15
-    } else {
-      return undefined
-    }
-  }
+  const fcf = input.freeCashFlow
+  if (!Number.isFinite(fcf) || fcf <= 0) return undefined
   if (!(wacc > terminalGrowth && wacc > 0)) return undefined
 
   const growth = Number.isFinite(input.fcfGrowth)

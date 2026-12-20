@@ -18,7 +18,7 @@ Stockbot 將對話流拆解為兩個獨立職責的模型：
 在 [`lib/chat/actions.tsx`](../../lib/chat/actions.tsx) 中實作了全自動故障轉移機制：
 
 - 支援任意公有雲（OpenAI、Azure OpenAI、Google Gemini、Groq、DeepSeek 等）。
-- 依序嘗試：**Primary ➡️ Fallback #1 ➡️ Fallback #2 ➡️ ... ➡️ Fallback #N**。
+- 依序嘗試：**Primary ➡️ Fallback #1 ➡️ Fallback #2 ➡️ ... ➡️ Fallback #10**（共用 [`lib/llm/providers.ts`](../../lib/llm/providers.ts)）。
 - 每一層皆擁有獨立的 `BASE_URL`、`API_KEY`、`TOOL_MODEL`、`MODEL`，徹底隔離不同 Provider 之間的模型名稱衝突。
 
 ---
@@ -55,9 +55,9 @@ Stockbot 將對話流拆解為兩個獨立職責的模型：
   - 將序列化對話與工具呼叫結果還原為原生 React Financial Cards，並保留 AI 對話上下文。
   - 工具調用均在 `aiState.done` 前保存可序列化的純文字結果；卡片不再嵌套第二層 RSC stream，避免 Vercel `Connection closed.`。
   - `app/(chat)/page.tsx` 與 `app/(chat)/chat/[id]/page.tsx` 必須各自匯出 `maxDuration = 60`；只在 layout 宣告不會套用到 Vercel Server Action。
-  - 一般金融卡的即時資料由卡片/API 自行載入；Server Action 內禁止為一般 caption 先用 2MD 預抓同一份資料。一般 Caption 僅允許單一 provider、1.5 秒上限，失敗即使用本機 fallback。
-  - `answerFinancialMetric` 與 2MD 研究屬於使用者要求的主要答案，不是一般 caption；可在 60 秒 Server Action 預算內使用最多兩個 provider、每個 7 秒的證據合成。16 位大師綜合判讀則由 `/api/analysis-summary` 在卡片資料完成後獨立執行。
-  - `streamUI` 每輪僅使用一個工具 provider。禁止將短時限 `AbortSignal` 直接傳入 `streamUI`：AI SDK 的串流可能在函式返回後才拋出 timeout，造成未捕捉的 RSC render exception；執行時間由 page entry 的 `maxDuration = 60` 收斂。
+  - 一般金融卡的即時資料由卡片/API 自行載入；一般 Caption 支援最多 2 個 provider、6 秒上限，研究合成支援最多 3 個 provider、8 秒上限（[`lib/chat/caption-engine.ts`](../../lib/chat/caption-engine.ts)），皆設 `maxRetries: 0` 快速故障轉移。
+  - `answerFinancialMetric` 與 2MD 研究屬於使用者要求的主要答案，可在 60 秒 Server Action 預算內合成。16 位大師綜合判讀則由 `/api/analysis-summary` 在卡片資料完成後獨立執行。
+  - `streamUI` 每輪最多嘗試 2 個工具 provider，並設 `abortSignal: AbortSignal.timeout(45000)` 與 `maxRetries: 0` 防止單一供應商無限掛死。
 - **事件驅動架構 (Event-Driven Architecture)**：
   - `stockbot-chat-history-updated`：跨組件同步歷史紀錄更新。
   - `stockbot-select-chat`：即時切換指定歷史對話。

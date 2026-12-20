@@ -2,7 +2,9 @@ import { generateText } from 'ai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
-import { isSafeApiBaseUrl } from '@/lib/security-url'
+import { extractByokDecisionKeys, getProviderCandidates } from '@/lib/llm/providers'
+import { redactApiErrorMessage } from '@/lib/security-url'
+import { safeProviderFetch } from '@/lib/security-fetch'
 import {
   evaluateSystemOne,
   type ChoiceAnswer,
@@ -12,91 +14,6 @@ import {
 
 export const maxDuration = 30
 export const dynamic = 'force-dynamic'
-
-interface SummaryProvider {
-  name: string
-  baseURL: string
-  apiKey: string
-  model: string
-}
-
-function getSummaryProviders(userKeyConfig?: {
-  apiKey?: string
-  provider?: string
-  baseURL?: string
-  model?: string
-}): SummaryProvider[] {
-  const providers: SummaryProvider[] = []
-  const add = (
-    name: string,
-    baseURL: string | undefined,
-    apiKey: string | undefined,
-    model: string | undefined
-  ) => {
-    if (!apiKey || !model) return
-    providers.push({
-      name,
-      baseURL: baseURL || 'https://api.openai.com/v1',
-      apiKey,
-      model
-    })
-  }
-
-  // 0. 使用者自備金鑰 (BYOK - 最優先)
-  if (userKeyConfig?.apiKey && userKeyConfig.apiKey.trim().length > 5) {
-    const targetBaseURL = userKeyConfig.baseURL || 'https://api.openai.com/v1'
-    const safeCheck = isSafeApiBaseUrl(targetBaseURL)
-    if (safeCheck.safe) {
-      add(
-        `User BYOK [${userKeyConfig.provider || 'custom'}]`,
-        targetBaseURL,
-        userKeyConfig.apiKey.trim(),
-        userKeyConfig.model
-      )
-    } else {
-      console.warn('[analysis-summary] Rejected unsafe BYOK baseURL:', targetBaseURL, safeCheck.reason)
-    }
-  }
-
-  add(
-    'Primary',
-    process.env.PRIMARY_BASE_URL || process.env.OPENAI_BASE_URL,
-    process.env.PRIMARY_API_KEY || process.env.OPENAI_API_KEY,
-    process.env.PRIMARY_MODEL || process.env.MODEL || 'gpt-4o-mini'
-  )
-
-  for (let i = 1; i <= 3; i++) {
-    add(
-      `Fallback #${i}`,
-      process.env[`FALLBACK_${i}_BASE_URL`],
-      process.env[`FALLBACK_${i}_API_KEY`],
-      process.env[`FALLBACK_${i}_MODEL`]
-    )
-  }
-
-  add(
-    'Groq',
-    process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
-    process.env.GROQ_API_KEY,
-    process.env.GROQ_MODEL || 'openai/gpt-oss-20b'
-  )
-
-  add(
-    'Gemini',
-    process.env.GEMINI_BASE_URL ||
-      'https://generativelanguage.googleapis.com/v1beta/openai/',
-    process.env.GEMINI_API_KEY,
-    process.env.GEMINI_MODEL || 'gemini-2.5-flash'
-  )
-
-  const seen = new Set<string>()
-  return providers.filter(provider => {
-    const key = `${provider.baseURL}:${provider.model}:${provider.apiKey}`
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
 
 function stringifyReasoning(value: unknown): string {
   if (typeof value === 'string') return value.slice(0, 1800)
@@ -151,7 +68,8 @@ export interface MasterConsensusMetrics {
 
 async function evaluateMasterConsensusWithClef(
   symbol: string,
-  analystSignals: Array<{ analyst: string; signal?: string; confidence?: number; reasoning: string }>
+  analystSignals: Array<{ analyst: string; signal?: string; confidence?: number; reasoning: string }>,
+  decisionKeys?: { openAiApiKey?: string; typesafeApiKey?: string }
 ): Promise<MasterConsensusMetrics | null> {
   try {
     const res = await evaluateSystemOne(
@@ -194,7 +112,12 @@ async function evaluateMasterConsensusWithClef(
           }
         }
       },
-      { timeoutMs: 600, totalTimeoutMs: 1200 }
+      {
+        timeoutMs: 600,
+        totalTimeoutMs: 1200,
+        openAiApiKey: decisionKeys?.openAiApiKey,
+        typesafeApiKey: decisionKeys?.typesafeApiKey
+      }
     )
 
     if (!res?.answers) return null
@@ -304,12 +227,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = await request.json()
-    const symbol = String(body?.symbol || '')
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { error: '請求格式無效 (JSON 解析失敗)' },
+        { status: 400 }
+      )
+    }
+    const symbol = String((body as any)?.symbol || '')
       .trim()
       .toUpperCase()
-    const analysis = body?.analysis
-    const locale = String(body?.locale || 'zh-TW')
+    const analysis = (body as any)?.analysis
+    const locale = String((body as any)?.locale || 'zh-TW')
 
     if (!symbol || symbol.length > 50 || !analysis || typeof analysis !== 'object') {
       return NextResponse.json(
@@ -318,10 +247,21 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const userKeyHeader = request.headers.get('x-user-key-config')
+    let userKeyConfig: unknown = null
+    if (userKeyHeader) {
+      try {
+        userKeyConfig = JSON.parse(userKeyHeader)
+      } catch (e) {
+        console.warn('[analysis-summary] Failed to parse x-user-key-config header:', e)
+      }
+    }
+
+    const decisionKeys = extractByokDecisionKeys(userKeyConfig)
     const compact = compactAnalysis(symbol, analysis)
 
-    // Run Clef System One rapid consensus evaluation (190ms)
-    const consensusMetrics = await evaluateMasterConsensusWithClef(symbol, compact.analystSignals)
+    // Run Clef System One rapid consensus evaluation with BYOK decision keys
+    const consensusMetrics = await evaluateMasterConsensusWithClef(symbol, compact.analystSignals, decisionKeys)
 
     const system = `You are the chief investment officer synthesizing a multi-analyst stock report.
 
@@ -340,31 +280,23 @@ ${consensusMetrics ? `\n【System 1 客觀量化共識指標】：\n- 委員會�
 Language: ${locale.toLowerCase().startsWith('en') ? 'English' : 'Traditional Chinese (繁體中文)'}.
 The result is research commentary, not personalized investment advice.`
 
-    const userKeyHeader = request.headers.get('x-user-key-config')
-    let userKeyConfig: any = null
-    if (userKeyHeader) {
-      try {
-        userKeyConfig = JSON.parse(userKeyHeader)
-      } catch (e) {
-        console.warn('[analysis-summary] Failed to parse x-user-key-config header:', e)
-      }
-    }
-
-    const providers = getSummaryProviders(userKeyConfig).slice(0, 2)
+    const providers = getProviderCandidates(userKeyConfig).slice(0, 3)
     for (const provider of providers) {
       try {
         const client = createOpenAICompatible({
           name: 'stockbotModelProvider',
           baseURL: provider.baseURL,
-          apiKey: provider.apiKey
+          apiKey: provider.apiKey,
+          fetch: safeProviderFetch
         })
         const result = await generateText({
           model: client.chatModel(provider.model),
           system,
           prompt: JSON.stringify(compact),
           maxOutputTokens: 1400,
+          maxRetries: 0,
           temperature: 0.2,
-          abortSignal: AbortSignal.timeout(10000)
+          abortSignal: AbortSignal.timeout(9000)
         })
         if (result.text.trim()) {
           return NextResponse.json({
@@ -372,10 +304,11 @@ The result is research commentary, not personalized investment advice.`
             consensusMetrics
           })
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const msg = error instanceof Error ? redactApiErrorMessage(error.message, provider.apiKey) : String(error)
         console.warn(
           `[analysis-summary] ${provider.name} failed:`,
-          error?.message || error
+          msg
         )
       }
     }

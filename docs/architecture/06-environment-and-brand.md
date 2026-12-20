@@ -14,8 +14,8 @@
 | **`FALLBACK_1_MODEL`** | String | `openai/gpt-oss-20b` | 第 1 備用端點文字模型（相容 `GROQ_MODEL`） |
 | **`FALLBACK_2_BASE_URL`** | URL | `https://generativelanguage.googleapis.com/v1beta/openai/` | 第 2 備用端點 Base URL（如 Google Gemini） |
 | **`FALLBACK_2_API_KEY`** | Secret | `AIza...` | 第 2 備用端點 API Key（如 `GEMINI_API_KEY`） |
-| **`FALLBACK_2_TOOL_MODEL`** | String | `gemini-2.5-flash` | 第 2 備用端點工具模型 |
-| **`FALLBACK_2_MODEL`** | String | `gemini-2.5-flash` | 第 2 備用端點文字模型 |
+| **`FALLBACK_2_TOOL_MODEL`** | String | `gemini-flash-latest` | 第 2 備用端點工具模型 |
+| **`FALLBACK_2_MODEL`** | String | `gemini-flash-latest` | 第 2 備用端點文字模型 |
 | **`CLEF_PRIMARY_URL`** | URL | `https://clef.create360.ai/v1/systemone` | Clef-Flash System One 主力端點 |
 | **`CLEF_FALLBACK_2_URL`** | URL | `https://clef.aiurl.tw/v1/systemone` | Clef-Flash System One 備援端點 2 |
 | **`CLEF_FALLBACK_3_URL`** | URL | `https://api.typesafe.ai/v1/systemone` | TypeSafe Jev 官方推論端點 |
@@ -34,7 +34,7 @@
 
 ## 2. 🎨 品牌 Logo 與視覺資產
 
-- 目前採用純橘色底、白色「888／Stock Bot」的 `public/stockbot-logo-v3.png`；網站使用 256px 的 `public/stockbot-logo.png`。頁首、聊天頭像、favicon 與 PWA 圖示統一使用此版本。favicon metadata 直接指向 `stockbot-logo.png?v=4`，避免瀏覽器持續優先快取舊 `favicon.ico`。
+- 網站使用 256px 的 `public/stockbot-logo.png`（已移除未引用的大型 `stockbot-logo-v3.png`）。頁首、聊天頭像、favicon 與 PWA 圖示統一使用此版本。favicon metadata 直接指向 `stockbot-logo.png?v=4`，避免瀏覽器持續優先快取舊 `favicon.ico`。
 - TradingView ticker 的外部 iframe 在載入期間會產生內建線條 skeleton；`components/tradingview/ticker-tape.tsx` 保持容器高度但在 iframe ready 前隱藏內容，避免首次載入閃出黑／灰線條。
 
 ---

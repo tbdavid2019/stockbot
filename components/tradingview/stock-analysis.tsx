@@ -337,9 +337,12 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
     }
   }, [loading, batchLoading])
 
+  const activeAbortRef = React.useRef<AbortController | null>(null)
+
   const executeBatchRequest = async (
     analysts: string[],
-    enableRoundTable = false
+    enableRoundTable = false,
+    signal?: AbortSignal
   ) => {
     const normalizedTicker = normalizeTickerForBackend(symbol)
     const response = await fetch('/api/stock-analysis', {
@@ -353,7 +356,8 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
         enableRoundTable,
         roundTableRounds: 2,
         async: false
-      })
+      }),
+      signal
     })
 
     if (!response.ok) {
@@ -371,6 +375,11 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
   }
 
   const fetchAnalysis = async () => {
+    activeAbortRef.current?.abort()
+    const controller = new AbortController()
+    activeAbortRef.current = controller
+    const { signal } = controller
+
     setLoading(true)
     setError(null)
     setElapsedSeconds(0)
@@ -382,11 +391,9 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
       '正在分析第 1 批核心大師（巴菲特、伍德、貝瑞、技術、估值）...'
     )
 
+    const failedBatches: string[] = []
+
     try {
-      // -------------------------------------------------------------
-      // 第 1 批：5 位核心大師 (巴菲特、伍德、貝瑞、技術分析、估值分析)
-      // 耗時約 15~18 秒，完成後立刻在畫面上渲染首屏卡片！
-      // -------------------------------------------------------------
       const batch1Analysts = [
         'warren_buffett',
         'cathie_wood',
@@ -395,21 +402,19 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
         'valuation_analyst'
       ]
 
-      const data1 = await executeBatchRequest(batch1Analysts, false)
+      const data1 = await executeBatchRequest(batch1Analysts, false, signal)
+      if (signal.aborted) return
       setResult(data1)
-      setLoading(false) // 立即呈現首批結果，告別長時間轉圈！
+      setLoading(false)
 
-      // -------------------------------------------------------------
-      // 第 2 批：3 位長耗時/輿論散戶大師 (新聞輿論、WSB 散戶動能、裴洛西國會交易)
-      // 在背景進行追加，回傳後自動合併進對話卡片中
-      // -------------------------------------------------------------
       setBatchStage(2)
       setBatchLoading(true)
       setBatchStatusText('正在追加第 2 批：新聞輿論、WSB 散戶與國會交易...')
 
       try {
         const batch2Analysts = ['sentiment_analyst', 'wsb', 'nancy_pelosi']
-        const data2 = await executeBatchRequest(batch2Analysts, false)
+        const data2 = await executeBatchRequest(batch2Analysts, false, signal)
+        if (signal.aborted) return
 
         if (data2?.analyst_signals) {
           setResult(prev => {
@@ -424,15 +429,13 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
           })
         }
       } catch (err2) {
+        if (signal.aborted) return
+        failedBatches.push('第 2 批（新聞輿論/WSB/國會）')
         console.warn('Batch 2 fetch warning:', err2)
       }
 
-      // -------------------------------------------------------------
-      // 第 3 批：8 位價值、成長、拐點大師與 JEV 決策模型
-      // 在背景進行追加，合併完成全部 16 位大師與決策模型全維度分析！
-      // -------------------------------------------------------------
       setBatchStage(3)
-      setBatchStatusText('正在追加第 3 批：蒙格、葛拉漢、林區、費雪、卓肯米勒、JEV決策模型...')
+      setBatchStatusText('正在追加第 3 批：蒙格、葛拉漢、林區、費雪、卓肯米勒、決策模型...')
 
       try {
         const batch3Analysts = [
@@ -445,7 +448,8 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
           'stanley_druckenmiller',
           'decision_model'
         ]
-        const data3 = await executeBatchRequest(batch3Analysts, true)
+        const data3 = await executeBatchRequest(batch3Analysts, true, signal)
+        if (signal.aborted) return
 
         if (data3) {
           setResult(prev => {
@@ -462,13 +466,21 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
           })
         }
       } catch (err3) {
+        if (signal.aborted) return
+        failedBatches.push('第 3 批（價值成長大師/圓桌決策）')
         console.warn('Batch 3 fetch warning:', err3)
       }
 
+      if (signal.aborted) return
       setBatchStage(4)
       setBatchLoading(false)
-      setBatchStatusText('16 位大師與量化決策模型全維度分析已完成')
+      setBatchStatusText(
+        failedBatches.length > 0
+          ? `已完成部分分析（未成功：${failedBatches.join('、')}）`
+          : '16 位大師與量化決策模型全維度分析已完成'
+      )
     } catch (err) {
+      if (signal.aborted) return
       setError(err instanceof Error ? err.message : '分析失敗，請稍後再試')
       setLoading(false)
       setBatchLoading(false)
@@ -476,7 +488,10 @@ export function StockAnalysis({ symbol }: StockAnalysisProps) {
   }
 
   useEffect(() => {
-    fetchAnalysis()
+    void fetchAnalysis()
+    return () => {
+      activeAbortRef.current?.abort()
+    }
   }, [symbol])
 
   useEffect(() => {

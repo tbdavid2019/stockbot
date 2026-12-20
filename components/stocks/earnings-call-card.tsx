@@ -5,6 +5,8 @@ import type { EarningsCallDashboardResult, EarningsCallItem } from '@/lib/quant/
 import { computeConferenceStatus, formatDualTimezone, getNowDateString } from '@/lib/quant/earnings-call'
 import { useUserApiKey } from '@/lib/hooks/use-user-api-key'
 import { useLocalStorage } from '@/lib/hooks/use-local-storage'
+import { MemoizedReactMarkdown } from '@/components/markdown'
+import remarkGfm from 'remark-gfm'
 import {
   Search,
   X,
@@ -12,9 +14,7 @@ import {
   Building2,
   Landmark,
   Radio,
-  Play,
   Calendar,
-  History,
   FileText,
   Download,
   Sparkles,
@@ -31,7 +31,6 @@ import {
   Video,
   Mic,
   TrendingUp,
-  DollarSign,
   RefreshCw
 } from 'lucide-react'
 
@@ -110,12 +109,15 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
     }
   }, [marketFilter, onDataLoaded])
 
-  // If initial server data is fallback or sparse (<= 25 items), automatically trigger live fetch on mount
+  // Prevent repeated auto-refetches with refresh=1 bypassing cache on legitimately sparse symbol results
+  const autoFetchedRef = React.useRef(false)
   React.useEffect(() => {
-    if ((safeData.all?.length || 0) <= 25) {
-      handleRefresh('ALL')
+    if (autoFetchedRef.current) return
+    if ((safeData.all?.length || 0) === 0 && !safeData.symbol) {
+      autoFetchedRef.current = true
+      void handleRefresh(safeData.marketFilter || 'ALL')
     }
-  }, [safeData.all?.length, handleRefresh])
+  }, [safeData.all?.length, safeData.marketFilter, safeData.symbol, handleRefresh])
 
   // Toggle row accordion
   const toggleExpand = (id: string) => {
@@ -806,8 +808,17 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
                     >
                       {/* Main Compact Row */}
                       <div
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={isExpanded}
                         onClick={() => toggleExpand(item.id)}
-                        className="flex items-start justify-between gap-3 cursor-pointer select-none"
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            toggleExpand(item.id)
+                          }
+                        }}
+                        className="flex items-start justify-between gap-3 cursor-pointer select-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {/* Left: Logo & Company Identity */}
                         <div className="flex items-center gap-3 min-w-0">
@@ -886,8 +897,13 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
                                   : 'border-border bg-card hover:bg-muted text-foreground/80'
                               }`}
                               title={isLive ? (lang === 'zh' ? '觀看線上直播' : 'Live Stream') : (lang === 'zh' ? '影音回放' : 'Webcast Replay')}
+                              aria-label={isLive ? (lang === 'zh' ? '觀看線上直播' : 'Live Stream') : (lang === 'zh' ? '影音回放' : 'Webcast Replay')}
                             >
-                              {item.hasVideo ? <Video className="size-4 text-emerald-600" /> : <Mic className="size-4 text-sky-600" />}
+                              {item.hasVideo ? (
+                                <Video className={`size-4 ${isLive ? 'text-white' : 'text-emerald-700 dark:text-emerald-400'}`} />
+                              ) : (
+                                <Mic className={`size-4 ${isLive ? 'text-white' : 'text-sky-700 dark:text-sky-400'}`} />
+                              )}
                             </a>
                           )}
 
@@ -904,7 +920,7 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
 
                           {/* Chevron Expand Indicator */}
                           <div className="p-1 text-muted-foreground hover:text-foreground">
-                            {isExpanded ? <ChevronUp className="size-4.5" /> : <ChevronDown className="size-4.5" />}
+                            {isExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                           </div>
                         </div>
                       </div>
@@ -1075,24 +1091,27 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
                             <div className="pt-2">
                               {analysis.error && (
                                 <div className="flex items-center gap-2 py-2 px-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
-                                  <AlertCircle className="size-4.5 shrink-0" />
+                                  <AlertCircle className="size-4 shrink-0" />
                                   <span>{analysis.error}</span>
                                 </div>
                               )}
                               {analysis.summary && !analysis.loading && (
-                                <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-b from-indigo-50/30 to-card dark:from-indigo-950/20 dark:to-card p-4 text-sm text-foreground shadow-2xs">
-                                  <div className="flex items-center justify-between mb-2.5 pb-2 border-b border-indigo-100 dark:border-indigo-900/40">
-                                    <span className="font-bold text-indigo-700 dark:text-indigo-400 flex items-center gap-2 text-sm sm:text-base">
-                                      <Sparkles className="size-4 text-amber-500 shrink-0" />
+                                <div className="rounded-xl border border-border bg-accent/25 p-4 text-sm text-foreground shadow-2xs">
+                                  <div className="flex items-center justify-between mb-2.5 pb-2 border-b border-border/60">
+                                    <span className="font-bold text-foreground flex items-center gap-2 text-sm sm:text-base">
+                                      <Sparkles className="size-4 text-primary shrink-0" />
                                       <span>{lang === 'zh' ? '2MD AI 法說簡報重點萃取' : '2MD AI Guidance Summary'}</span>
                                     </span>
-                                    <span className="text-sm text-muted-foreground font-medium">
+                                    <span className="text-xs sm:text-sm text-muted-foreground font-medium">
                                       {lang === 'zh' ? 'AnyDoc 原生解析' : '2MD AnyDoc'}
                                     </span>
                                   </div>
-                                  <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap leading-relaxed text-sm sm:text-base text-foreground/90">
+                                  <MemoizedReactMarkdown
+                                    className="prose prose-sm dark:prose-invert max-w-none leading-relaxed text-sm sm:text-base text-foreground/90"
+                                    remarkPlugins={[remarkGfm]}
+                                  >
                                     {analysis.summary}
-                                  </div>
+                                  </MemoizedReactMarkdown>
                                 </div>
                               )}
                             </div>

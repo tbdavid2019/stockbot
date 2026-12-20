@@ -200,17 +200,16 @@ export async function fetchQuantMarketSnapshot(
     latest(fundamentals, 'CapitalExpenditure', 'quarterly')
   const derivedFcf =
     ocf !== undefined && capex !== undefined ? ocf - Math.abs(capex) : undefined
-  const resolvedFcf =
-    reportedFcf ??
-    derivedFcf ??
-    (netIncome !== undefined ? netIncome * 0.9 : undefined)
+  // Removed fabricated NAV fallback (price * 0.998) and fabricated FCF fallback (netIncome * 0.9)
+  // to strictly uphold zero-hallucination financial data integrity.
+  const resolvedFcf = reportedFcf ?? derivedFcf
 
   return {
     symbol,
     yahooSymbol,
     price,
     previousClose,
-    nav: nav ?? (price ? price * 0.998 : undefined),
+    nav,
     bidAskSpreadBps,
     sharesOutstanding: resolvedSharesOutstanding,
     floatShares: floatShares || resolvedSharesOutstanding,

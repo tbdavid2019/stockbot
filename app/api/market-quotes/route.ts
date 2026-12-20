@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 export const maxDuration = 30
 export const dynamic = 'force-dynamic'
@@ -8,88 +9,128 @@ export interface MarketQuoteItem {
   name: string
   market: 'TW' | 'US'
   yahoo: string
-  price: string
+  price?: string
   change?: number
   changePercent?: number
+  stale?: boolean
 }
 
-const DEFAULT_QUOTES: MarketQuoteItem[] = [
-  { symbol: '2330', name: '台積電', market: 'TW', yahoo: '2330.TW', price: '2390', change: -30, changePercent: -1.24 },
-  { symbol: 'NVDA', name: 'NVIDIA', market: 'US', yahoo: 'NVDA', price: '221.97', change: 5.5, changePercent: 2.54 },
-  { symbol: '2317', name: '鴻海', market: 'TW', yahoo: '2317.TW', price: '245.5', change: -4.5, changePercent: -1.8 },
-  { symbol: 'AAPL', name: 'Apple', market: 'US', yahoo: 'AAPL', price: '343.99', change: 4.49, changePercent: 1.32 },
-  { symbol: '2454', name: '聯發科', market: 'TW', yahoo: '2454.TW', price: '4035', change: -105, changePercent: -2.54 },
-  { symbol: 'MSFT', name: 'Microsoft', market: 'US', yahoo: 'MSFT', price: '532.95', change: 1.08, changePercent: 0.2 },
-  { symbol: '2382', name: '廣達', market: 'TW', yahoo: '2382.TW', price: '322.5', change: -6, changePercent: -1.83 },
-  { symbol: 'TSLA', name: 'Tesla', market: 'US', yahoo: 'TSLA', price: '386.47', change: 12.76, changePercent: 3.41 },
-  { symbol: '2881', name: '富邦金', market: 'TW', yahoo: '2881.TW', price: '159', change: 0.5, changePercent: 0.32 },
-  { symbol: 'GOOGL', name: 'Alphabet', market: 'US', yahoo: 'GOOGL', price: '334.76', change: -5.51, changePercent: -1.62 },
-  { symbol: '2603', name: '長榮', market: 'TW', yahoo: '2603.TW', price: '258.5', change: 1, changePercent: 0.39 },
-  { symbol: 'META', name: 'Meta', market: 'US', yahoo: 'META', price: '697.52', change: 3.27, changePercent: 0.47 },
+// Symbol roster only — NO hardcoded fake prices
+const QUOTE_SYMBOLS: Omit<MarketQuoteItem, 'price' | 'change' | 'changePercent' | 'stale'>[] = [
+  { symbol: '2330', name: '台積電', market: 'TW', yahoo: '2330.TW' },
+  { symbol: 'NVDA', name: 'NVIDIA', market: 'US', yahoo: 'NVDA' },
+  { symbol: '2317', name: '鴻海', market: 'TW', yahoo: '2317.TW' },
+  { symbol: 'AAPL', name: 'Apple', market: 'US', yahoo: 'AAPL' },
+  { symbol: '2454', name: '聯發科', market: 'TW', yahoo: '2454.TW' },
+  { symbol: 'MSFT', name: 'Microsoft', market: 'US', yahoo: 'MSFT' },
+  { symbol: '2382', name: '廣達', market: 'TW', yahoo: '2382.TW' },
+  { symbol: 'TSLA', name: 'Tesla', market: 'US', yahoo: 'TSLA' },
+  { symbol: '2881', name: '富邦金', market: 'TW', yahoo: '2881.TW' },
+  { symbol: 'GOOGL', name: 'Alphabet', market: 'US', yahoo: 'GOOGL' },
+  { symbol: '2603', name: '長榮', market: 'TW', yahoo: '2603.TW' },
+  { symbol: 'META', name: 'Meta', market: 'US', yahoo: 'META' }
 ]
 
-let cache = {
+let cache: { timestamp: number; quotes: MarketQuoteItem[] } = {
   timestamp: 0,
-  quotes: DEFAULT_QUOTES
+  quotes: QUOTE_SYMBOLS.map(s => ({ ...s, stale: true }))
 }
 
-const CACHE_TTL_MS = 60 * 1000 // 1 minute cache
+const CACHE_TTL_MS = 60 * 1000
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const ip = getClientIp(req)
+  const rate = checkRateLimit(`market_quotes:${ip}`, { maxRequests: 60, intervalMs: 60_000 })
+  if (!rate.success) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+  }
+
   const now = Date.now()
-
   if (cache.timestamp > 0 && now - cache.timestamp < CACHE_TTL_MS) {
-    return NextResponse.json({ quotes: cache.quotes, cached: true }, {
-      headers: { 'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=120' }
-    })
+    return NextResponse.json(
+      { quotes: cache.quotes, cached: true, updatedAt: new Date(cache.timestamp).toISOString() },
+      { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=120' } }
+    )
   }
 
   try {
     const results = await Promise.allSettled(
-      DEFAULT_QUOTES.map(async item => {
+      QUOTE_SYMBOLS.map(async item => {
         const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(item.yahoo)}?range=1d&interval=1d`
         const res = await fetch(url, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36'
           },
-          signal: AbortSignal.timeout(3000),
+          signal: AbortSignal.timeout(3500),
           next: { revalidate: 60 }
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data = await res.json()
         const meta = data?.chart?.result?.[0]?.meta
         const rawPrice = meta?.regularMarketPrice
-        const prev = meta?.chartPreviousClose || meta?.previousClose
-        if (typeof rawPrice !== 'number') return item
+        const prev = meta?.chartPreviousClose ?? meta?.previousClose
+        if (typeof rawPrice !== 'number' || !Number.isFinite(rawPrice)) {
+          throw new Error('Missing numeric price')
+        }
 
-        const change = prev ? +(rawPrice - prev).toFixed(2) : undefined
-        const changePercent = prev && prev !== 0 && change !== undefined ? +((change / prev) * 100).toFixed(2) : undefined
+        const change = typeof prev === 'number' && Number.isFinite(prev) ? +(rawPrice - prev).toFixed(2) : undefined
+        const changePercent =
+          typeof prev === 'number' && prev !== 0 && change !== undefined
+            ? +((change / prev) * 100).toFixed(2)
+            : undefined
 
         return {
           ...item,
           price: String(rawPrice),
           change,
-          changePercent
-        }
+          changePercent,
+          stale: false
+        } satisfies MarketQuoteItem
       })
     )
 
-    const updatedQuotes = results.map((result, index) =>
-      result.status === 'fulfilled' ? result.value : cache.quotes[index] || DEFAULT_QUOTES[index]
-    )
+    let anyFresh = false
+    const updatedQuotes: MarketQuoteItem[] = results.map((result, index) => {
+      if (result.status === 'fulfilled') {
+        anyFresh = true
+        return result.value
+      }
+      const prevCached = cache.quotes[index]
+      if (prevCached?.price) {
+        return { ...prevCached, stale: true }
+      }
+      return { ...QUOTE_SYMBOLS[index], stale: true }
+    })
 
-    cache = {
-      timestamp: now,
-      quotes: updatedQuotes
+    if (anyFresh) {
+      cache = { timestamp: now, quotes: updatedQuotes }
     }
 
-    return NextResponse.json({ quotes: updatedQuotes, cached: false }, {
-      headers: { 'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=120' }
-    })
+    return NextResponse.json(
+      {
+        quotes: updatedQuotes,
+        cached: !anyFresh,
+        degraded: !anyFresh,
+        updatedAt: cache.timestamp > 0 ? new Date(cache.timestamp).toISOString() : null
+      },
+      {
+        headers: {
+          'Cache-Control': anyFresh
+            ? 'public, max-age=60, s-maxage=60, stale-while-revalidate=120'
+            : 'public, max-age=15, s-maxage=15'
+        }
+      }
+    )
   } catch (error) {
-    console.warn('[market-quotes] Failed to fetch live quotes, returning cached fallback:', error)
-    return NextResponse.json({ quotes: cache.quotes, cached: true, error: true }, {
-      headers: { 'Cache-Control': 'public, max-age=30, s-maxage=30' }
-    })
+    console.warn('[market-quotes] Failed to fetch live quotes:', error)
+    return NextResponse.json(
+      {
+        quotes: cache.quotes.map(q => ({ ...q, stale: true })),
+        cached: true,
+        error: true,
+        updatedAt: cache.timestamp > 0 ? new Date(cache.timestamp).toISOString() : null
+      },
+      { headers: { 'Cache-Control': 'public, max-age=15, s-maxage=15' } }
+    )
   }
 }

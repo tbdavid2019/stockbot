@@ -44,7 +44,6 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
   const [activeTab, setActiveTab] = React.useState<'overview' | 'clients' | 'rivals' | 'tenders' | 'forecasts'>(
     report ? 'overview' : (recentTenders?.length > 0 ? 'tenders' : (forecasts?.items?.length ? 'forecasts' : 'tenders'))
   );
-  const [showDebarmentDetails, setShowDebarmentDetails] = React.useState(false);
 
   const complianceStatus: 'debarred' | 'clean' | 'unknown' =
     typeof compliance?.currently_debarred === 'boolean'
@@ -186,7 +185,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
             <div className="text-lg sm:text-xl font-bold mt-1 text-zinc-900 dark:text-zinc-50 tracking-tight">
               {formatAmount(report.known_award_total)}
             </div>
-            <div className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+            <div className="text-xs text-muted-foreground mt-0.5">
               歷史決標公開統計
             </div>
           </div>
@@ -199,7 +198,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
             <div className="text-lg sm:text-xl font-bold mt-1 text-emerald-600 dark:text-emerald-400 tracking-tight">
               {report.win_rate_pct?.toFixed(1)}%
             </div>
-            <div className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+            <div className="text-xs text-muted-foreground mt-0.5">
               得標 {report.wins?.toLocaleString()} / 投標 {report.participations?.toLocaleString()}
             </div>
           </div>
@@ -212,7 +211,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
             <div className="text-lg sm:text-xl font-bold mt-1 text-zinc-900 dark:text-zinc-50 tracking-tight">
               {report.sole_bid_rate_pct?.toFixed(1)}%
             </div>
-            <div className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+            <div className="text-xs text-muted-foreground mt-0.5">
               無競爭者獨得比率
             </div>
           </div>
@@ -225,7 +224,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
             <div className="text-sm sm:text-base font-bold mt-1 text-zinc-900 dark:text-zinc-100 truncate">
               {report.top_rivals?.[0]?.name ? report.top_rivals[0].name.replace(/股份有限公司|有限公司/, '') : '無顯著競爭'}
             </div>
-            <div className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+            <div className="text-xs text-muted-foreground mt-0.5">
               {report.top_rivals?.[0]
                 ? `交手 ${report.top_rivals[0].met} 次 (${report.top_rivals[0].this_vendor_wins}勝 vs ${report.top_rivals[0].rival_wins}負)`
                 : '獨家專營優勢'}
@@ -400,7 +399,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
                     )}
 
                     {/* 期間篩選 */}
-                    <div className="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 p-0.5 bg-zinc-100 dark:bg-zinc-800 text-[11px]">
+                    <div className="inline-flex rounded-md border border-border p-0.5 bg-muted text-xs">
                       <button
                         onClick={() => setTimeframeFilter('all')}
                         className={`px-2 py-0.5 rounded transition-colors ${
@@ -447,7 +446,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
                           <span>•</span>
                           <span>{String(tender.date)}</span>
                           {tender.type && (
-                            <span className="px-1.5 py-0.2 rounded bg-zinc-200/70 dark:bg-zinc-800 text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded bg-muted text-xs">
                               {tender.type}
                             </span>
                           )}
@@ -476,7 +475,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
                 <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2 flex items-center justify-between">
                   <span>未來採購預告（機關公開預算案）</span>
                   {forecasts?.total ? (
-                    <span className="text-[11px] text-zinc-400">
+                    <span className="text-xs text-muted-foreground">
                       資料庫共收錄 {forecasts.total} 案
                     </span>
                   ) : null}

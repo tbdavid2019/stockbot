@@ -1,6 +1,6 @@
 /**
- * Lightweight in-memory rate limiter for Next.js API Routes and Server Actions
- * Protects public endpoints from automated scraping, credential stuffing, and DoS.
+ * Lightweight bounded in-memory rate limiter for Next.js API Routes and Server Actions.
+ * Protects public endpoints from automated scraping, credential stuffing, and unbounded memory growth.
  */
 
 interface RateLimitRecord {
@@ -8,9 +8,9 @@ interface RateLimitRecord {
   resetTime: number
 }
 
+const MAX_STORE_ENTRIES = 10_000
 const memoryStore = new Map<string, RateLimitRecord>()
 
-// Cleanup stale records every 5 minutes to prevent memory leaks
 if (typeof setInterval !== 'undefined') {
   setInterval(() => {
     const now = Date.now()
@@ -23,8 +23,8 @@ if (typeof setInterval !== 'undefined') {
 }
 
 export interface RateLimitOptions {
-  intervalMs?: number // Window duration in ms (default: 60,000ms = 1 minute)
-  maxRequests?: number // Max allowed requests per window (default: 30)
+  intervalMs?: number
+  maxRequests?: number
 }
 
 export interface RateLimitResult {
@@ -40,21 +40,32 @@ export function checkRateLimit(
 ): RateLimitResult {
   const { intervalMs = 60 * 1000, maxRequests = 30 } = options
   const now = Date.now()
-  const cleanId = identifier.trim() || 'unknown'
+  const cleanId = (identifier.trim() || 'unknown').slice(0, 128)
 
-  let record = memoryStore.get(cleanId)
+  const record = memoryStore.get(cleanId)
 
   if (!record || record.resetTime <= now) {
-    record = {
+    // Evict expired entries first, then oldest entries if still at cap
+    if (memoryStore.size >= MAX_STORE_ENTRIES) {
+      memoryStore.forEach((r, k) => {
+        if (r.resetTime <= now) memoryStore.delete(k)
+      })
+      while (memoryStore.size >= MAX_STORE_ENTRIES) {
+        const oldest = memoryStore.keys().next().value
+        if (oldest === undefined) break
+        memoryStore.delete(oldest)
+      }
+    }
+    const nextRecord: RateLimitRecord = {
       count: 1,
       resetTime: now + intervalMs
     }
-    memoryStore.set(cleanId, record)
+    memoryStore.set(cleanId, nextRecord)
     return {
       success: true,
       limit: maxRequests,
       remaining: maxRequests - 1,
-      reset: record.resetTime
+      reset: nextRecord.resetTime
     }
   }
 
@@ -78,17 +89,22 @@ export function checkRateLimit(
 }
 
 export function getClientIp(req: Request): string {
-  const forwardedFor = req.headers.get('x-forwarded-for')
-  if (forwardedFor) {
-    return forwardedFor.split(',')[0].trim()
+  // Prefer platform-set single-value headers over spoofable forwarded chains
+  const vercelIp = req.headers.get('x-vercel-forwarded-for')
+  if (vercelIp) {
+    return vercelIp.split(',')[0].trim()
+  }
+  const cfConnectingIp = req.headers.get('cf-connecting-ip')
+  if (cfConnectingIp) {
+    return cfConnectingIp.trim()
   }
   const realIp = req.headers.get('x-real-ip')
   if (realIp) {
     return realIp.trim()
   }
-  const cfConnectingIp = req.headers.get('cf-connecting-ip')
-  if (cfConnectingIp) {
-    return cfConnectingIp.trim()
+  const forwardedFor = req.headers.get('x-forwarded-for')
+  if (forwardedFor) {
+    return forwardedFor.split(',')[0].trim()
   }
   return '127.0.0.1'
 }

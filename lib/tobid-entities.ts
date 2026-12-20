@@ -108,7 +108,7 @@ export const B2G_COMPANIES: B2GCompanyInfo[] = [
     aliases: ['叡揚資訊', 'Galaxy Software'],
   },
   {
-    symbol: '2474',
+    symbol: '2480',
     name: '敦陽科',
     legalName: '敦陽科技股份有限公司',
     sector: 'it_software',

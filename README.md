@@ -43,26 +43,26 @@
 - ⚡ **Groq 驅動的性能**：利用 Groq 的尖端推理技術，實現近乎即時的響應和無縫用戶體驗
 - 🌐 **多資產市場覆蓋**：訪問股票、外匯、債券和加密貨幣的全面數據和分析
 - 🇹🇼 **台灣股票市場支持**：現已支援台灣股票市場查詢，包括台積電等台灣上市公司
-- 📈 **動態股票報價跑馬燈**：直接顯示 API 回傳的台股／美股最新價格，5 分鐘自動更新，不受 TradingView ticker iframe 對台股欄位限制影響
+- 📈 **動態股票報價跑馬燈**：直接顯示 `/api/market-quotes` 回傳的台股／美股即時報價，60 秒自動更新，支援**使用者自訂紅漲綠跌 / 綠漲紅跌切換鈕**與暫停控制， API 離線時顯示 `—` 而不顯示假數字
 - 🧭 **公司名稱自動轉代號**：支援常見中英文公司名稱與台股代號正規化；未知或模糊公司會先做即時金融搜尋，再交給 TradingView
 - 🎯 **確定性對話路由**：訊息已包含 ticker 時，股價、圖表、財務、新聞與大師分析會直接呼叫指定卡片；不會再用 2MD 搜尋卡取代明確的大師分析要求
 - 📌 **財務用語直接回答**：詢問 EBITDA、YoY/QoQ、TTM、EPS、FCF、ROIC、margin、ratio、估值倍數或其他財報科目時，後端優先讀取 Yahoo Finance Fundamentals 年度、季度與 TTM 結構化序列，直接計算同比、近四季合計與 CAGR；上方顯示精簡來源卡，下方回覆數值、期間、幣別與口徑，不再把搜尋摘要當成財務答案
 - 🧾 **財務摘要直接回答**：「最新財務數據與估值」等多指標需求同樣走證據合成；台股會先由 AnswerBook Market Data 將代號解析回公司名，再並行查詢財報、估值與投資人關係來源。
 - 🧠 **大師分析綜合判讀**：16 位大師三批資料完成後，由獨立合成流程整理多數共識、關鍵分歧、數字證據與風險，避免只把原始觀點卡丟給使用者自行閱讀
 - 🛡️ **Vercel 卡片穩定性**：金融卡與 caption 已解除巢狀 RSC 串流，首頁與歷史對話 page function 設定 60 秒上限；卡片即時資料不再阻塞 Server Action，避免 `Connection closed.` 連帶摧毀整張卡片
-- 🗺️ **TradingView 熱力圖市場清單**：依官方 widget data source 補齊北美、南美、歐洲、中東非洲、亞洲與太平洋等市場，包含台灣全市場與台灣 50
+- 🗺️ **TradingView 熱力圖市場清單**：支援北美、南美、歐洲、中東非洲、亞洲與太平洋等市場（註：TradingView 官方嵌入 widget 目前不支援台灣產業熱力圖）
 - 📜 **對話歷史紀錄與抽屜面板** (新功能)：點擊導覽列「📜 歷史紀錄」滑出左側面板，依今天、昨天、過去7天、更早以前清晰分組，支援標題搜尋、修改與單筆刪除
 - 🔒 **本機 LocalStorage 隱私存儲** (新功能)：對話、互動圖表、即時報價、AI 大師分析與 2MD 搜尋結果完全保存在瀏覽器本機，0 伺服器依賴、隱私安全無虞且隨點隨看
 - 💡 **上下文續問提示**：回答正文與續問生成已解耦；系統會讀取最近問題、工具參數、卡片結果與實際標的，於每輪產生 2 ~ 4 個可直接執行的續問。財務直答、研究卡與純文字回答皆可持續多輪，並以低干擾文字連結呈現
 - 🎲 **隨機市場提示模板**：首頁提示卡會依 `answerbook.david888.com` Market Data 即時標的目錄隨機輪換，`stock.david888.com` 僅補充當次價格，支援手動「換一批」
 - 🔍 **2MD 全維度金融研調大腦** (新功能)：自動並發檢索個股行情、產業鏈上下游/概念股、美債 10 年殖利率、聯準會降息循環、總經 CPI/GDP 指標與法人外資籌碼，LLM 具備機構級研調視野
 - 📑 **財報與年報深度解讀 & 文件上傳** (新功能)：點擊輸入框 📎 即可上傳 PDF、Excel、Word 財報文件，或直接提供 10-K/10-Q 網址，由 2MD AnyDoc 引擎秒級萃取三大報表、計算關鍵財務比率並進行深度投資評價
-- 🤖 **AI 投資分析** (新功能)：整合 AI Hedge Fund API，提供傳奇投資大師（巴菲特、葛拉漢、乾克曼等）的專業投資建議
+- 🤖 **AI 投資分析** (新功能)：整合 AI Hedge Fund API，提供 16 位傳奇投資大師與量化模型（巴菲特、葛拉漢、艾克曼等）的專業投資建議
 - 📐 **原生量化分析** (新功能)：提供 DCF/CAPM/WACC、同業倍數與 5×5 敏感度矩陣的合理價模型；缺少 beta 或負 EBITDA 時會使用可標示的產業預設並降級至 EV/Sales。
 - 🚀 **SEPA 趨勢策略** (新功能)：檢查 Minervini 八項 Trend Template、Stage 1–4、VCP 收縮型態、5% 買入區、停損與風險式部位大小。
-- 🧾 **財報前瞻** (新功能)：顯示公開 earnings 日期、EPS/營收共識區金、分析師目標價與最近四季 beat/miss surprise。
+- 🧾 **財報前瞻** (新功能)：顯示公開 earnings 日期、EPS/營收共識區間、分析師目標價與最近四季 beat/miss surprise。
 - 🧮 **衍生品與微結構** (新功能)：支援 Black-Scholes 多腿選擇權互動曲線、ETF NAV 溢折價/GEX 欄位，以及 Amihud、float turnover 與平方根市場衝擊估算。
-- ⚡ **Clef-Flash System One 高速決策推論引擎** (新功能)：引進 Cloudflare Clef-Flash ~190ms 結構化決策推論 API，涵蓋 (1) 語意工具意圖分流閘門、(2) DeepEar 因果傳導鏈情緒打分、(3) 16 位大師共識量化與多空衝突警報、(4) 2MD 搜尋關聯度核驗與最優證據置頂，具備三層端點容錯、Singleflight 去重與 30 秒熔斷保護。
+- ⚡ **Clef-Flash System One 高速決策推論引擎** (新功能)：引進 Cloudflare Clef-Flash ~190ms 結構化決策推論 API，涵蓋 (1) 語意工具意圖分流閘門、(2) DeepEar 因果傳導鏈情緒打分、(3) 16 位大師共識量化與多空衝突警報、(4) 2MD 搜尋關聯度核驗與最優證據置頂，具備**四層**端點容錯（Clef ➔ Clef-Q4 ➔ TypeSafe Jev ➔ OpenAI Decisions API）、Singleflight 去重與 30 秒熔斷保護。
 
 ### 全球證券清冊更新與快取規則
 
@@ -110,12 +110,14 @@ StockBot 整合了 AI Hedge Fund API，可以模擬多位傳奇投資大師的�
 
 ### 後端 API 設定
 
-AI 投資分析由後端 AI Hedge Fund API 提供服務（預設連線至 `http://dns.glsoft.ai:6000`）。若需自訂可於環境變數設定：
+AI 投資分析由後端 AI Hedge Fund API 提供服務（主節點預設連線至 `https://hedgeapi.afpicapital.com:443`，備援節點為 `dns.glsoft.ai:6000`）。若需自訂可於環境變數設定：
 
 ```bash
 # .env.local
-AI_HEDGE_FUND_HOST=dns.glsoft.ai
-AI_HEDGE_FUND_PORT=6000
+AI_HEDGE_FUND_HOST=hedgeapi.afpicapital.com
+AI_HEDGE_FUND_PORT=443
+AI_HEDGE_FUND_FALLBACK_HOST=dns.glsoft.ai
+AI_HEDGE_FUND_FALLBACK_PORT=6000
 ```
 
 ### 相關檔案
@@ -245,7 +247,7 @@ flowchart TD
     ClefClient --> Scenarios
 
     subgraph Scenarios ["四大核心落地場景"]
-        A["場景 A: 語意工具意圖分流閘門<br/>(choice 16類工具, 置信度門檻 ≥ 0.72)"]
+        A["場景 A: 語意工具意圖分流閘門<br/>(choice 18類金融工具+other_general, 置信度門檻 ≥ 0.72)"]
         B["場景 B: DeepEar 因果傳導鏈打分<br/>(score -1~+1 情緒衝擊, 嚴格 Unchanged 觀察態)"]
         C["場景 C: 16位大師共識量化<br/>(立場多空判讀, 衝突分歧指數 0~100, 尾部黑天鵝預警)"]
         D["場景 D: 2MD 搜尋關聯核驗與證據置頂<br/>(候選新聞與財務問題強型別關聯比對)"]
@@ -270,21 +272,26 @@ FALLBACK_1_MODEL=openai/gpt-oss-20b
 # 3. 第 2 備用端點 (Fallback #2 - 如 Google Gemini / Azure OpenAI)
 FALLBACK_2_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
 FALLBACK_2_API_KEY=your_gemini_api_key
-FALLBACK_2_TOOL_MODEL=gemini-2.5-flash
-FALLBACK_2_MODEL=gemini-2.5-flash
+FALLBACK_2_TOOL_MODEL=gemini-flash-latest
+FALLBACK_2_MODEL=gemini-flash-latest
 
 # 4. 2MD 即時連網搜尋
 TWOMD_PRIMARY_URL=https://2md.aiurl.tw
 
 # 5. AI Hedge Fund 投資分析後端
-AI_HEDGE_FUND_HOST=dns.glsoft.ai
-AI_HEDGE_FUND_PORT=6000
+AI_HEDGE_FUND_HOST=hedgeapi.afpicapital.com
+AI_HEDGE_FUND_PORT=443
+AI_HEDGE_FUND_FALLBACK_HOST=dns.glsoft.ai
+AI_HEDGE_FUND_FALLBACK_PORT=6000
 
 # 6. Clef-Flash System One 決策推論端點
 CLEF_PRIMARY_URL=https://clef.create360.ai/v1/systemone
 CLEF_FALLBACK_2_URL=https://clef.aiurl.tw/v1/systemone
-CLEF_FALLBACK_3_URL=https://jev.create360.ai/v1/systemone
+CLEF_FALLBACK_3_URL=https://api.typesafe.ai/v1/systemone
+OPENAI_DECISIONS_URL=https://api.openai.com/v1/decisions
+OPENAI_DECISIONS_MODEL=gpt-6-luna
 CLEF_PRIMARY_TIMEOUT_MS=1200
+CLEF_FALLBACK_TIMEOUT_MS=2500
 ```
 
 ## Quickstart

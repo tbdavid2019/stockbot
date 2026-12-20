@@ -44,6 +44,8 @@ const DEFAULT_ANALYSTS = [
   'decision_model'
 ]
 
+const MAX_RESPONSE_BYTES = 5 * 1024 * 1024 // 5 MB safety cap
+
 function parsePythonJson(text: string): any {
   const sanitized = text
     .replace(/:\s*NaN\b/g, ': null')
@@ -84,12 +86,19 @@ function requestHedgeFundApi(
     }
 
     const req = client.request(options, (res) => {
-      let data = ''
-      res.setEncoding('utf8')
+      const chunks: Buffer[] = []
+      let totalBytes = 0
       res.on('data', (chunk) => {
-        data += chunk
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+        totalBytes += buf.length
+        if (totalBytes > MAX_RESPONSE_BYTES) {
+          req.destroy(new Error('Upstream response exceeded size limit'))
+          return
+        }
+        chunks.push(buf)
       })
       res.on('end', () => {
+        const data = Buffer.concat(chunks).toString('utf8')
         if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
           try {
             resolve(parsePythonJson(data))
@@ -211,7 +220,13 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { error: '請求格式無效 (JSON 解析失敗)' },
+        { status: 400 }
+      )
+    }
     const {
       tickers,
       selectedAnalysts,
@@ -224,7 +239,7 @@ export async function POST(request: NextRequest) {
       startDate,
       endDate,
       async: isAsync = true
-    } = body
+    } = body as Record<string, any>
 
     if (!tickers || typeof tickers !== 'string' || tickers.trim().length === 0 || tickers.length > 50) {
       return NextResponse.json(
@@ -233,19 +248,20 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const safeRounds = Math.min(Math.max(Number.isFinite(Number(roundTableRounds)) ? Math.floor(Number(roundTableRounds)) : 2, 1), 5)
     const normalizedTicker = normalizeTickerForBackend(tickers)
 
-    // 如果沒有選擇分析師，使用預設精選列表
-    const analysts = (selectedAnalysts && selectedAnalysts.length > 0) 
-      ? selectedAnalysts 
+    const allowedAnalystSet = new Set(DEFAULT_ANALYSTS)
+    const analysts = Array.isArray(selectedAnalysts) && selectedAnalysts.length > 0
+      ? selectedAnalysts.filter((a): a is string => typeof a === 'string' && allowedAnalystSet.has(a))
       : DEFAULT_ANALYSTS
 
-    const requestPayload: any = {
+    const requestPayload: Record<string, unknown> = {
       tickers: normalizedTicker,
-      selectedAnalysts: analysts,
-      enableRoundTable,
-      roundTableRounds,
-      async: isAsync
+      selectedAnalysts: analysts.length > 0 ? analysts : DEFAULT_ANALYSTS,
+      enableRoundTable: Boolean(enableRoundTable),
+      roundTableRounds: safeRounds,
+      async: Boolean(isAsync)
     }
 
     if (pointInTime !== undefined) {
@@ -287,11 +303,11 @@ export async function POST(request: NextRequest) {
       requestPayload.modelName = modelName
     }
 
-    console.log('📊 Stock Analysis Request via node:http:', {
-      host: AI_HEDGE_FUND_HOST,
-      port: AI_HEDGE_FUND_PORT,
-      isAsync,
-      ...requestPayload
+    console.log('Stock Analysis Request:', {
+      ticker: normalizedTicker,
+      analystCount: (requestPayload.selectedAnalysts as string[]).length,
+      isAsync: Boolean(isAsync),
+      roundTableRounds: safeRounds
     })
 
     let data = null

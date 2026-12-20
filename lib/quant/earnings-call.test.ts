@@ -55,7 +55,11 @@ test('fetchEarningsCalls successfully retrieves enriched BigGo earnings calls fo
   const topCall = result.all[0]
   assert.ok(topCall, 'Top call should exist')
   assert.equal(topCall.symbol, '2330')
-  assert.ok(topCall.companyName.includes('台積') || topCall.companyName.includes('TSMC'))
+  assert.ok(
+    topCall.companyName.includes('台積') ||
+      topCall.companyName.includes('台灣積體') ||
+      topCall.companyName.includes('TSMC')
+  )
   assert.ok(topCall.irUrl?.includes('tsmc.com') || topCall.irUrl?.includes('biggo.com.tw'))
 })
 

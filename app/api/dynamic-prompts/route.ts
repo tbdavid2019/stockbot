@@ -91,39 +91,6 @@ let cachedData: CachedData = getInitialCachedData()
 const CACHE_TTL_MS = 3 * 60 * 1000 // 3 minutes
 const UPSTREAM_TIMEOUT_MS = 3500
 
-let isWarmerRunning = false
-function ensureBackgroundWarmer() {
-  if (isWarmerRunning) return
-  isWarmerRunning = true
-
-  const timer = setInterval(async () => {
-    try {
-      const macro = await fetchGlobalMacroDashboard()
-      if (macro && cachedData) {
-        const { macroPromptsZh, macroPromptsEn } = buildMacroPrompts(macro)
-        cachedData.featuredPromptsZh = macroPromptsZh
-        cachedData.featuredPromptsEn = macroPromptsEn
-        cachedData.promptsZh = [
-          ...macroPromptsZh,
-          ...cachedData.promptsZh.filter(
-            p => !macroPromptsZh.some(m => m.message === p.message)
-          )
-        ]
-        cachedData.promptsEn = [
-          ...macroPromptsEn,
-          ...cachedData.promptsEn.filter(
-            p => !macroPromptsEn.some(m => m.message === p.message)
-          )
-        ]
-        cachedData.timestamp = Date.now()
-      }
-    } catch (err) {
-      console.warn('[dynamic-prompts warmer] failed:', err)
-    }
-  }, 180000) // every 3 minutes
-  if (timer.unref) timer.unref()
-}
-
 function parseStocks(content: string): {
   sp500: StockItem[]
   tw50: StockItem[]
@@ -340,7 +307,10 @@ function buildMacroPrompts(macroData: GlobalMacroDashboardResult | null): {
     },
     {
       heading: '大宗商品與 10Y 美債殖利率',
-      subheading: `10Y美債 ${tenYear?.last || '4.76%'} · 黃金 ${gold?.last || '$4,523'} · 原油 ${oil?.last || '$91.6'}`,
+      subheading:
+        tenYear?.last || gold?.last || oil?.last
+          ? `10Y美債 ${tenYear?.last || '—'} · 黃金 ${gold?.last || '—'} · 原油 ${oil?.last || '—'}`
+          : '即時追蹤美債殖利率、黃金與國際原油走勢',
       message: '目前大宗商品與美債殖利率走勢如何？'
     }
   ]
@@ -374,7 +344,10 @@ function buildMacroPrompts(macroData: GlobalMacroDashboardResult | null): {
     },
     {
       heading: 'Commodities & 10Y Treasury Yield',
-      subheading: `10Y Yield ${tenYear?.last || '4.76%'} · Gold ${gold?.last || '$4,523'} · WTI ${oil?.last || '$91.6'}`,
+      subheading:
+        tenYear?.last || gold?.last || oil?.last
+          ? `10Y Yield ${tenYear?.last || '—'} · Gold ${gold?.last || '—'} · WTI ${oil?.last || '—'}`
+          : 'Track US Treasury yields, gold, and crude oil moves live',
       message: 'How are global commodities and US Treasury yields moving today?'
     }
   ]
@@ -564,7 +537,6 @@ function buildPrompts(
 
 export async function GET() {
   const now = Date.now()
-  ensureBackgroundWarmer()
 
   // 若快取仍未過期且已有資料則直接回傳 (0ms)
   if (cachedData.timestamp > 0 && now - cachedData.timestamp < CACHE_TTL_MS) {

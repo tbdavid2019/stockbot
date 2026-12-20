@@ -21,9 +21,11 @@ export function ButtonScrollToBottom({
     <Button
       variant="outline"
       size="icon"
+      tabIndex={isAtBottom ? -1 : 0}
+      aria-hidden={isAtBottom}
       className={cn(
         'absolute right-4 top-1 z-10 bg-background transition-opacity duration-300 sm:right-8 md:top-2',
-        isAtBottom ? 'opacity-0' : 'opacity-100',
+        isAtBottom ? 'opacity-0 pointer-events-none' : 'opacity-100',
         className
       )}
       onClick={() => scrollToBottom()}

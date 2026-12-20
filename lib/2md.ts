@@ -29,15 +29,20 @@ const ENDPOINTS = [
 const inFlightSearch = new Map<string, Promise<TwoMDResultItem[]>>()
 const inFlightRead = new Map<string, Promise<string>>()
 
-// Short-lived In-memory TTL Cache
-interface CacheItem<T> {
-  data: T
-  expiresAt: number
-}
-const searchCache = new Map<string, CacheItem<TwoMDResultItem[]>>()
-const readCache = new Map<string, CacheItem<string>>()
+import { BoundedTtlCache } from './cache-utils.ts'
+import { isSafeExternalWebUrl } from './security-url.ts'
+
+// Short-lived bounded LRU in-memory TTL cache
 const SEARCH_CACHE_TTL_MS = 60_000 // 60s
 const READ_CACHE_TTL_MS = 180_000 // 3m
+const searchCache = new BoundedTtlCache<TwoMDResultItem[]>({
+  maxEntries: 200,
+  defaultTtlMs: SEARCH_CACHE_TTL_MS
+})
+const readCache = new BoundedTtlCache<string>({
+  maxEntries: 80,
+  defaultTtlMs: READ_CACHE_TTL_MS
+})
 
 // Circuit Breaker & Endpoint Health Tracking
 interface EndpointHealth {
@@ -91,10 +96,10 @@ export async function searchWeb2MD(
 
   const cacheKey = `${trimmed}:${limit}`
 
-  // 1. Check in-memory cache
+  // 1. Check bounded LRU cache
   const cached = searchCache.get(cacheKey)
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.data
+  if (cached) {
+    return cached
   }
 
   // 2. Check in-flight request (Singleflight pattern)
@@ -171,10 +176,7 @@ export async function searchWeb2MD(
 
             if (results.length > 0) {
               recordEndpointSuccess(baseUrl)
-              searchCache.set(cacheKey, {
-                data: results,
-                expiresAt: Date.now() + SEARCH_CACHE_TTL_MS
-              })
+              searchCache.set(cacheKey, results, SEARCH_CACHE_TTL_MS)
               return results
             }
           }
@@ -206,13 +208,20 @@ export async function readUrl2MD(targetUrl: string, customTimeoutMs?: number): P
   const trimmed = (targetUrl || '').trim()
   if (!trimmed) return ''
 
-  const cleanTarget = trimmed.replace(/^https?:\/\//, '').trim()
+  // Validate external URL before delegating fetch to 2MD proxy
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  const safeCheck = isSafeExternalWebUrl(withScheme)
+  if (!safeCheck.safe) {
+    throw new Error(`不安全的外部網址：${safeCheck.reason || '已拒絕讀取'}`)
+  }
+
+  const cleanTarget = withScheme.replace(/^https?:\/\//i, '').trim()
   const cacheKey = cleanTarget
 
-  // 1. Check in-memory cache
+  // 1. Check bounded LRU cache
   const cached = readCache.get(cacheKey)
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.data
+  if (cached) {
+    return cached
   }
 
   // 2. Check in-flight request (Singleflight pattern)
@@ -249,10 +258,7 @@ export async function readUrl2MD(targetUrl: string, customTimeoutMs?: number): P
           const text = await res.text()
           if (text && text.length > 20) {
             recordEndpointSuccess(baseUrl)
-            readCache.set(cacheKey, {
-              data: text,
-              expiresAt: Date.now() + READ_CACHE_TTL_MS
-            })
+            readCache.set(cacheKey, text, READ_CACHE_TTL_MS)
             return text
           }
         }

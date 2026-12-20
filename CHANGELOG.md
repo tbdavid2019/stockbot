@@ -2,6 +2,36 @@
 
 本專案遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/) 格式規範記錄各版本更新與功能演進。
 
+## [2026-12-20] - 全方位安全強化、Zod v4 修復、零幻覺數據治理、漲跌色切換鈕與架構瘦身
+
+### 🔒 緊急安全與執行期修復 (Wave 1)
+- **修復 Zod v4 `showStockChart` schema 序列化問題** ([`lib/chat/actions.tsx`](lib/chat/actions.tsx))：移除 `z.undefined()` 與 `.default([])`，改於 `generate` 處理預設值，避免 `z.toJSONSchema()` 崩潰。
+- **移除未授權 `?debug=1` 探測端點** ([`app/api/earnings-calls/route.ts`](app/api/earnings-calls/route.ts))：刪除可洩漏上游 headers 與 stack trace 的 debug 路由，補上 IP 限流與 `limit` NaN 防護。
+- **強化 SSRF 防護** ([`lib/security-url.ts`](lib/security-url.ts))：新增完整 IPv4/IPv6 展開驗證（涵蓋 `0.0.0.0/8`、`172.16.0.0/12`、`100.64.0.0/10`、`64:ff9b::` 與 `::ffff:`）、`isSafeExternalWebUrl`（供 `readUrl2MD` 代理前校驗）、`safeProviderFetch`（停用 `redirect: 'error'` + DNS 解析驗證）及 `redactApiErrorMessage` 金鑰遮罩。
+- **修正法說會雙時區與跨日狀態誤判** ([`lib/quant/earnings-call.ts`](lib/quant/earnings-call.ts))：改用 `Intl.DateTimeFormat` 計算真實 `userTz` 偏移，並以 UTC 時間戳及會議所在地時區比較狀態，修正美股凌晨法說會被誤判為 `replay` 的問題；修正 `region` 參數與台北日期視窗。
+- **修正 `敦陽科` 股票代號** ([`lib/tobid-entities.ts`](lib/tobid-entities.ts), [`lib/chat/routing.ts`](lib/chat/routing.ts))：經即時查證由錯誤的 `2474`（可成）修正為 **`2480`**（敦陽科）。
+- **容錯與 BYOK 修復**：為 `generateText` 補上 `maxRetries: 0`、為 `streamUI` 補上 `abortSignal`（45s）；`test-key` 改為 `maxOutputTokens: 16` 與 `try/finally`；補傳 `answerFinancialMetric` 與 `publishToDavid888Wiki` 遺漏的 `userApiKey`；修復 Clef 熔斷器避免單一錯誤 BYOK key 污染全域流量並提升總預算。
+- **其他 API 加固**：`byok-models` 補 JSON 防護與「模型名稱」錯字修正；`stock-analysis` 補 5MB 回應上限、`roundTableRounds` 上限與移除 `portfolio` 日誌；`rate-limit` 加入 10,000 筆上限；`taiwan-company-network` 修正 surrogate pair 與嚴格 `origin` 比對。
+
+### 🛡️ 數據誠信與 UX 穩健性 (Wave 2)
+- **全面移除靜默假財務預設值**：清除 `market-quotes`、`investing-macro`、`dynamic-prompts` 硬編碼過期報價；移除 `market-data.ts` 假 NAV（`price * 0.998`）與假 FCF（`netIncome * 0.9`）；移除 `valuation.ts` 以營收倍數假造股數/FCF；`institutional.ts` 查無資料時不再製造全零紀錄與誤導性「中立震盪」訊號。
+- **移除 Serverless `setInterval` warmer** ([`app/api/dynamic-prompts/route.ts`](app/api/dynamic-prompts/route.ts))，並新增代理端點 [`app/api/stock-news/route.ts`](app/api/stock-news/route.ts) 供新聞卡片經後端呼叫 2MD。
+- **保護送出草稿與附件** ([`components/prompt-form.tsx`](components/prompt-form.tsx), [`components/chat-panel.tsx`](components/chat-panel.tsx))：補上 `try/catch`、`isSubmitting` 與錯誤時還原文字/PDF 附件；移除重複的 New Chat 按鈕；手機版停用強制 `autoFocus`。
+- **`StockAnalysis` 競態與部分失敗誠實回報** ([`components/tradingview/stock-analysis.tsx`](components/tradingview/stock-analysis.tsx))：加入 `AbortController`，若第 2/3 批失敗改顯示實際未完成批次。
+- **法說會卡片** ([`components/stocks/earnings-call-card.tsx`](components/stocks/earnings-call-card.tsx))：修復稀疏資料自動 `refresh=1` 穿透快取問題，並將 AI 簡報摘要改用 `MemoizedReactMarkdown` 渲染。
+
+### 🎨 漲跌顏色切換鈕、無障礙與 2MD 主題統一 (Wave 3)
+- **新增使用者自訂漲跌顏色切換鈕** ([`lib/hooks/use-price-color.tsx`](lib/hooks/use-price-color.tsx), [`components/header.tsx`](components/header.tsx), [`components/providers.tsx`](components/providers.tsx))：支援一鍵切換 **紅漲綠跌（台股慣例）** 與 **綠漲紅跌（美股慣例）**（持久化於 `localStorage`），已串接即時報價跑馬燈與三大法人籌碼卡並搭配 `▲`/`▼` 圖示。
+- **無障礙與互動修復**：修復直播按鈕 icon ~1.3:1 對比度缺陷；修復 `earnings-call-card` 與 `chat-history-sheet` 鍵盤 `<div onClick>`、手機版 hover-only 20×20px 按鈕與置底按鈕 `pointer-events-none`；補齊 `aria-label`/`htmlFor`/`role="status"`；修復 `SpinnerMessage` 可讀狀態；`market-quotes` 跑馬燈支援暫停按鈕與 `focus-within`；修復 `stock-chart.tsx` 深色模式失效。
+- **視覺統一與效能優化**：移除 Groq `#F55036` 改回 2MD `bg-primary`；統一 `native-news-card`、`web-search-results`、`institutional-flow-card` 至 2MD tokens 與 Lucide 圖示；修復台股 `NT$` 幣別與無效 Tailwind `size-4.5`/`py-0.2`；移除 `globals.css` 重複 Google Fonts `@import` 並將繁中字體排在最前；修復 `CodeBlock` `key={Math.random()}`；`header.tsx` 改用 Next `<Link>` 與 `router.push`。
+
+### 🧹 架構瘦身與文件同步 (Wave 4)
+- **模組拆分與共用**：抽離 [`lib/llm/providers.ts`](lib/llm/providers.ts)、[`lib/cache-utils.ts`](lib/cache-utils.ts)（有界 LRU + singleflight + 時區工具）與 [`lib/chat/caption-engine.ts`](lib/chat/caption-engine.ts)，將 [`lib/chat/actions.tsx`](lib/chat/actions.tsx) 由 4,215 行精簡至 ~3,480 行；`2md.ts`、`earnings-call.ts`、`parse-earnings-deck`、`institutional.ts` 統一改用有界快取。
+- **移除死檔與 7 個未使用依賴**：刪除 `stock-financials.tsx`、`stock-news.tsx`、`model-selector.tsx`、`components/chat/gov-bids-card.tsx`、`lib/market-universe-cache.ts`、`public/stockbot-logo-v3.png` (1.2MB)，並移除 `openai`、`framer-motion`、`d3-scale`、`focus-trap-react`、`@vercel/og`、`react-intersection-observer`、`usehooks-ts`（`pnpm-lock.yaml` 同步減少 61 個套件）。
+- **文件同步與 OpenSpec 歸檔**：同步更新 `README.md`、`docs/architecture/*`、`.env.example`，並將已完成的 `tobid-gov-procurement` 歸檔至 `openspec/changes/archive/2026-12-20-tobid-gov-procurement/`。
+
+---
+
 ## [2026-11-24] - AI SDK、Provider Utils 與 Zod 第二批安全修補
 
 ### 🔒 相容升級並保留聊天狀態格式 ([`package.json`](package.json), [`pnpm-lock.yaml`](pnpm-lock.yaml), [`lib/chat/actions.tsx`](lib/chat/actions.tsx))

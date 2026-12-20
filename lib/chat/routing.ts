@@ -111,7 +111,7 @@ export function extractExplicitTicker(text: string): string | undefined {
     資通: '2471',
     安碁資訊: '6690',
     叡揚: '6752',
-    敦陽科: '2474',
+    敦陽科: '2480',
     宏碁資訊: '6811',
     大世科: '8099',
     中鼎: '9933',

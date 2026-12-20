@@ -1,7 +1,9 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { Newspaper, ExternalLink, Loader2 } from 'lucide-react'
 import { formatStockSymbol } from '@/lib/utils'
+import { getSafeHref } from '@/lib/cache-utils'
 
 interface NewsItem {
   title: string
@@ -33,24 +35,17 @@ export function NativeStockNewsCard({ symbol, initialNews }: NativeNewsCardProps
       setLoading(true)
       try {
         const query = `${symbol} 最新新聞 財報 重大動態`
-        // 透過 2MD 搜尋端點獲取最新新聞
-        const res = await fetch(`https://2md.aiurl.tw/search?q=${encodeURIComponent(query)}&limit=5`, {
-          headers: { Accept: 'application/json' }
-        })
+        const res = await fetch(`/api/stock-news?q=${encodeURIComponent(query)}&limit=5`)
         if (res.ok) {
           const data = await res.json()
-          const rawItems = Array.isArray(data?.data)
-            ? data.data
-            : Array.isArray(data?.results)
-            ? data.results
-            : []
+          const rawItems = Array.isArray(data?.results) ? data.results : []
           if (isMounted && rawItems.length > 0) {
             setNews(
               rawItems.map((r: any) => ({
-                title: r.title,
-                url: r.url,
-                description: r.description || '',
-                publisher: r.domain || r.publisher || '即時財經新聞'
+                title: String(r.title || ''),
+                url: String(r.url || ''),
+                description: String(r.description || ''),
+                publisher: r.publisher || '即時財經新聞'
               }))
             )
           }
@@ -62,70 +57,92 @@ export function NativeStockNewsCard({ symbol, initialNews }: NativeNewsCardProps
       }
     }
 
-    loadNews()
+    void loadNews()
     return () => {
       isMounted = false
     }
   }, [symbol, initialNews])
 
   return (
-    <div className="w-full rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-gradient-to-b from-white to-slate-50/50 dark:from-zinc-950 dark:to-zinc-900/50 p-4 sm:p-5 shadow-xs">
-      {/* 標題欄 */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3 mb-3.5">
+    <div className="w-full rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs">
+      <div className="flex items-center justify-between border-b border-border/70 pb-3 mb-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
-            📰
+          <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+            <Newspaper className="size-4" aria-hidden="true" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm sm:text-base">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-bold text-foreground text-sm sm:text-base">
                 {formattedSymbol || symbol} 即時財經新聞與重大動態
               </h3>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-accent text-accent-foreground border border-border">
                 即時更新
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              由 2MD 全網情報大腦實時聚合主流財經媒體與最新快訊
+              透過 2MD 全網情報代理即時聚合主流財經媒體快訊
             </p>
           </div>
         </div>
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-8 space-y-2.5">
-          <div className="size-6 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent"></div>
-          <span className="text-xs text-muted-foreground">正在檢索最新突發新聞與法說會指引...</span>
+        <div className="flex flex-col items-center justify-center py-8 space-y-2.5" role="status">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
+          <span className="text-xs sm:text-sm text-muted-foreground">正在檢索最新突發新聞與法說會指引...</span>
         </div>
       ) : news.length === 0 ? (
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-900/50 border border-slate-200/60 dark:border-slate-800 text-xs text-muted-foreground text-center">
-          目前暫無近 24 小時重大異常快訊，下方已為您整合基本面與市場情報。
+        <div className="p-4 rounded-xl bg-muted/40 border border-border text-xs sm:text-sm text-muted-foreground text-center">
+          目前暫無近 24 小時重大快訊，請搭配上方基本面與市場情報綜合判讀。
         </div>
       ) : (
         <div className="space-y-2.5">
-          {news.map((item, idx) => (
-            <a
-              key={idx}
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group block rounded-xl border border-slate-200/70 dark:border-slate-800/80 bg-white dark:bg-zinc-900/70 p-3 transition hover:border-emerald-400 dark:hover:border-emerald-600 hover:shadow-xs"
-            >
-              <div className="flex items-start justify-between gap-2 mb-1">
-                <h4 className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 line-clamp-1">
-                  {item.title}
-                </h4>
-                {item.publisher && (
-                  <span className="shrink-0 text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                    {item.publisher}
-                  </span>
+          {news.map((item, idx) => {
+            const safeHref = getSafeHref(item.url)
+            const content = (
+              <>
+                <div className="flex items-start justify-between gap-2 mb-1">
+                  <h4 className="font-semibold text-sm text-foreground group-hover:text-secondary dark:group-hover:text-primary line-clamp-1">
+                    {item.title}
+                  </h4>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {item.publisher && (
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                        {item.publisher}
+                      </span>
+                    )}
+                    {safeHref && (
+                      <ExternalLink className="size-3.5 text-muted-foreground opacity-70 group-hover:opacity-100" aria-hidden="true" />
+                    )}
+                  </div>
+                </div>
+                {item.description && (
+                  <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                    {item.description}
+                  </p>
                 )}
+              </>
+            )
+
+            return safeHref ? (
+              <a
+                key={`${safeHref}-${idx}`}
+                href={safeHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block rounded-xl border border-border/80 bg-background/60 p-3 transition hover:border-foreground/35 hover:bg-background"
+              >
+                {content}
+              </a>
+            ) : (
+              <div
+                key={`news-${idx}`}
+                className="group block rounded-xl border border-border/80 bg-background/60 p-3"
+              >
+                {content}
               </div>
-              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                {item.description}
-              </p>
-            </a>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>

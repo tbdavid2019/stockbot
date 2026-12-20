@@ -232,8 +232,9 @@ export function NativeFinancialsCard({ symbol }: NativeFinancialsCardProps) {
             <span className="text-xs text-muted-foreground block">
               參考市價
             </span>
-            <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-lg">
-              ${Number(metrics.price).toFixed(2)}
+            <span className="font-mono font-bold text-foreground text-lg tabular-nums">
+              {/\.(TW|TWO)$/i.test(formattedSymbol || '') || /^\d{4}$/.test(symbol.trim()) ? 'NT$' : '$'}
+              {Number(metrics.price).toFixed(2)}
             </span>
           </div>
         )}

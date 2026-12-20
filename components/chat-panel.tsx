@@ -11,6 +11,7 @@ import { nanoid } from 'nanoid'
 import { UserMessage } from './stocks/message'
 import { useLocalStorage } from '@/lib/hooks/use-local-storage'
 import { useUserApiKey } from '@/lib/hooks/use-user-api-key'
+import { toast } from 'sonner'
 import { type MarketQuote } from '@/components/tradingview/market-quotes'
 
 export interface ChatPanelProps {
@@ -44,16 +45,27 @@ export function ChatPanel({
           ? `What are the latest financial results and key metrics for ${quote.name} (${quote.symbol})?`
           : `${quote.name}（${quote.symbol}）最新財務數據如何？`
 
+      const optimisticId = nanoid()
       setMessages(currentMessages => [
         ...currentMessages,
         {
-          id: nanoid(),
+          id: optimisticId,
           display: <UserMessage>{prompt}</UserMessage>
         }
       ])
 
-      const responseMessage = await submitUserMessage(prompt, serializedConfig)
-      setMessages(currentMessages => [...currentMessages, responseMessage])
+      try {
+        const responseMessage = await submitUserMessage(prompt, serializedConfig)
+        setMessages(currentMessages => [...currentMessages, responseMessage])
+      } catch (err) {
+        console.error('[ChatPanel] submitUserMessage failed:', err)
+        setMessages(currentMessages => currentMessages.filter(m => m.id !== optimisticId))
+        toast.error(
+          lang === 'en'
+            ? 'Failed to fetch quote analysis. Please try again.'
+            : '查詢失敗或連線逾時，請再試一次。'
+        )
+      }
     },
     [serializedConfig, lang, setMessages, submitUserMessage]
   )

@@ -305,33 +305,37 @@ export function ChatHistorySheet({
         <div className="space-y-2 border-b bg-muted/20 p-3">
           <Button
             onClick={handleStartNew}
-            className="w-full justify-start gap-2 bg-[#F55036] text-white hover:bg-[#e0452c] shadow-sm font-semibold text-xs"
+            className="w-full justify-start gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs font-semibold text-xs sm:text-sm"
           >
-            <IconPlus className="size-4" />
+            <IconPlus className="size-4" aria-hidden="true" />
             <span>{lang === 'zh' ? '開啟新對話 (New Chat)' : 'Start New Chat'}</span>
           </Button>
 
           <div className="relative">
             <Input
               type="text"
+              aria-label={lang === 'zh' ? '搜尋歷史對話或關鍵字' : 'Search chat history'}
               placeholder={lang === 'zh' ? '搜尋歷史對話或關鍵字...' : 'Search chat history...'}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="h-8 pl-8 text-xs bg-background"
+              className="h-9 pl-8 pr-8 text-xs sm:text-sm bg-background"
             />
             <svg
-              className="absolute left-2.5 top-2 size-4 text-muted-foreground"
+              className="absolute left-2.5 top-2.5 size-4 text-muted-foreground"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <circle cx="11" cy="11" r="8" strokeWidth="2" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" strokeWidth="2" />
             </svg>
             {searchQuery && (
               <button
+                type="button"
+                aria-label={lang === 'zh' ? '清除搜尋' : 'Clear search'}
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
+                className="absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground"
               >
                 <IconClose className="size-3.5" />
               </button>
@@ -429,9 +433,17 @@ export function ChatHistorySheet({
             return (
               <div
                 key={session.id}
+                role={isEditing ? undefined : 'button'}
+                tabIndex={isEditing ? undefined : 0}
                 onClick={() => !isEditing && handleSelect(session.id)}
+                onKeyDown={e => {
+                  if (!isEditing && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault()
+                    handleSelect(session.id)
+                  }
+                }}
                 className={cn(
-                  'group relative flex flex-col rounded-lg border p-2.5 transition-all cursor-pointer text-left',
+                  'group relative flex flex-col rounded-lg border p-2.5 transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
                     ? 'border-[#17324D] bg-accent/60 dark:border-[#FFB010] dark:bg-accent/30 shadow-xs'
                     : 'border-transparent bg-background hover:border-border hover:bg-muted/50'
@@ -444,9 +456,10 @@ export function ChatHistorySheet({
                   >
                     <Input
                       type="text"
+                      aria-label={lang === 'zh' ? '編輯對話標題' : 'Edit chat title'}
                       value={editTitle}
                       onChange={e => setEditTitle(e.target.value)}
-                      className="h-7 text-xs"
+                      className="h-8 text-xs"
                       autoFocus
                       onKeyDown={e => {
                         if (e.key === 'Enter')
@@ -457,7 +470,8 @@ export function ChatHistorySheet({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="size-6 text-green-600 hover:text-green-700"
+                      aria-label={lang === 'zh' ? '儲存標題' : 'Save title'}
+                      className="size-7 text-emerald-700 dark:text-emerald-400"
                       onClick={e => handleSaveEdit(e, session.id)}
                     >
                       <IconCheck className="size-3.5" />
@@ -465,7 +479,8 @@ export function ChatHistorySheet({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="size-6 text-muted-foreground"
+                      aria-label={lang === 'zh' ? '取消編輯' : 'Cancel edit'}
+                      className="size-7 text-muted-foreground"
                       onClick={handleCancelEdit}
                     >
                       <IconClose className="size-3.5" />
@@ -476,36 +491,39 @@ export function ChatHistorySheet({
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0 flex-1">
                         <IconMessage className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
-                        <span className="font-semibold text-xs truncate text-foreground">
+                        <span className="font-semibold text-xs sm:text-sm truncate text-foreground">
                           {session.title || '無標題對話'}
                         </span>
                       </div>
 
-                      {/* Action buttons on hover */}
-                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {/* Always visible on touch & focus-within; subtle on desktop until hover */}
+                      <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
                         <button
                           type="button"
-                          className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label={lang === 'zh' ? '複製整段對話' : 'Copy conversation'}
                           title="複製整段對話"
                           onClick={e => handleCopySession(e, session)}
                         >
-                          <IconCopy className="size-3" />
+                          <IconCopy className="size-3.5" />
                         </button>
                         <button
                           type="button"
-                          className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label={lang === 'zh' ? '修改名稱' : 'Rename chat'}
                           title="修改名稱"
                           onClick={e => handleStartEdit(e, session)}
                         >
-                          <IconEdit className="size-3" />
+                          <IconEdit className="size-3.5" />
                         </button>
                         <button
                           type="button"
-                          className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
+                          className="inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          aria-label={lang === 'zh' ? '刪除對話' : 'Delete chat'}
                           title="刪除對話"
                           onClick={e => handleDelete(e, session.id)}
                         >
-                          <IconTrash className="size-3" />
+                          <IconTrash className="size-3.5" />
                         </button>
                       </div>
                     </div>

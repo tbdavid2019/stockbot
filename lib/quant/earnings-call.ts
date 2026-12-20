@@ -1,4 +1,8 @@
-import { getEndOfDay } from '../utils.ts'
+import {
+  BoundedTtlCache,
+  getDateStringInTimeZone,
+  getTimeZoneOffsetLabel
+} from '../cache-utils.ts'
 import { searchWeb2MD } from '../2md.ts'
 
 export interface EarningsCallItem {
@@ -53,13 +57,12 @@ export interface FetchEarningsCallsParams {
 // In-flight Singleflight deduplication map
 const inFlightRequests = new Map<string, Promise<EarningsCallDashboardResult>>()
 
-// Short-lived 10-minute in-memory cache
-interface CacheEntry {
-  data: EarningsCallDashboardResult
-  expiresAt: number
-}
-const earningsCallCache = new Map<string, CacheEntry>()
+// Short-lived bounded 10-minute LRU in-memory cache
 const CACHE_TTL_MS = 600_000 // 10 minutes
+const earningsCallCache = new BoundedTtlCache<EarningsCallDashboardResult>({
+  maxEntries: 80,
+  defaultTtlMs: CACHE_TTL_MS
+})
 
 /**
  * Returns current date string formatted in target timezone
@@ -177,13 +180,8 @@ export function formatDualTimezone(
   const localDate = `${uMap.year}-${uMap.month}-${uMap.day}`
   const localTime = `${uMap.hour}:${uMap.minute}`
 
-  // Calculate user timezone offset
-  const offsetMinutes = -new Date().getTimezoneOffset()
-  const sign = offsetMinutes >= 0 ? '+' : '-'
-  const absM = Math.abs(offsetMinutes)
-  const offsetHours = Math.floor(absM / 60)
-  const offsetRemM = absM % 60
-  const localOffsetStr = `UTC${sign}${offsetHours}${offsetRemM > 0 ? `:${offsetRemM.toString().padStart(2, '0')}` : ''}`
+  // Calculate exact user timezone offset (never host runtime offset!)
+  const localOffsetStr = getTimeZoneOffsetLabel(userTz, confUtc)
 
   const isCrossDay = localDate !== confDate
   const dayDiffLabel = isCrossDay ? (localDate > confDate ? '+1天 (次日)' : '-1天 (前一日)') : '同日'
@@ -215,36 +213,39 @@ export function computeConferenceStatus(
     return 'upcoming'
   }
 
-  const confTodayStr = getNowDateString(timeZone)
-  const userTodayStr = new Intl.DateTimeFormat('en-CA', {
-    timeZone: userTimeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(now)
-
   const confUtc = parseZonedTimeToUtc(confDate, confTime, timeZone)
+  const userTodayStr = getDateStringInTimeZone(userTimeZone, now)
 
-  // 1. Live status check: within -15 to +120 minutes of scheduled start time
   if (confUtc) {
     const diffMs = now.getTime() - confUtc.getTime()
     const diffMinutes = Math.floor(diffMs / 60000)
+    const confLocalDate = getDateStringInTimeZone(userTimeZone, confUtc)
+
+    // 1. Live window: within -15 to +120 minutes of scheduled start time (true UTC instant)
     if (diffMinutes >= -15 && diffMinutes <= 120) {
       return 'live'
     }
+
+    // 2. Compare the conference's actual local calendar date (in viewer's timezone)
+    //    so a US evening call (= next morning Taipei) is never misclassified as replay before starting,
+    //    and a US morning call that already ended yesterday in Taipei is accurately classified as replay.
+    if (confLocalDate === userTodayStr) {
+      return 'today'
+    }
+    if (confLocalDate > userTodayStr) {
+      return 'upcoming'
+    }
+    return 'replay'
   }
 
-  // 2. Calendar date alignment relative to viewer's current date:
-  if (confDate === userTodayStr) {
+  // Fallback when time parsing is unavailable: compare in conference timezone
+  const confTodayStr = getDateStringInTimeZone(timeZone, now)
+  if (confDate === confTodayStr) {
     return 'today'
   }
-
-  // 3. Future dates
-  if (confDate > userTodayStr) {
+  if (confDate > confTodayStr) {
     return 'upcoming'
   }
-
-  // 4. Past dates (yesterday or earlier)
   return 'replay'
 }
 
@@ -975,14 +976,25 @@ function mapBigGoItemToEarningsCall(
   }
 }
 
+function inferBigGoRegion(item: BigGoRawCallItem): string {
+  const r = String(item.region || '').toLowerCase()
+  if (r === 'us' || r === 'jp' || r === 'kr' || r === 'tw') return r
+  const s = String(item.stock_id || '').toUpperCase()
+  if (s.includes('.US') || s.includes('NASDAQ') || s.includes('NYSE')) return 'us'
+  if (s.includes('.JP') || s.includes('.T')) return 'jp'
+  if (s.includes('.KR') || s.includes('.KS')) return 'kr'
+  return 'tw'
+}
+
 /**
  * Enriches a BigGo raw call item with detail, presentation slides PDF, and video webcast URL
  */
 async function enrichBigGoCallItem(item: BigGoRawCallItem): Promise<EarningsCallItem> {
   const promises: Promise<any>[] = []
+  const region = inferBigGoRegion(item)
 
   // 1. Fetch detail (summary, outlook, QA)
-  const detailUrl = `${BIGGO_API_BASE}/stock/earnings-calls/detail?call_id=${encodeURIComponent(item.call_id)}&stock_id=${encodeURIComponent(item.stock_id || '')}&region=tw`
+  const detailUrl = `${BIGGO_API_BASE}/stock/earnings-calls/detail?call_id=${encodeURIComponent(item.call_id)}&stock_id=${encodeURIComponent(item.stock_id || '')}&region=${region}`
   promises.push(
     fetch(detailUrl, {
       headers: BIGGO_HEADERS,
@@ -995,7 +1007,7 @@ async function enrichBigGoCallItem(item: BigGoRawCallItem): Promise<EarningsCall
 
   // 2. Fetch slides if flagged
   if (item.has_slides) {
-    const slidesUrl = `${BIGGO_API_BASE}/stock/earnings-calls/file?type=slides&call_id=${encodeURIComponent(item.call_id)}&region=tw`
+    const slidesUrl = `${BIGGO_API_BASE}/stock/earnings-calls/file?type=slides&call_id=${encodeURIComponent(item.call_id)}&region=${region}`
     promises.push(
       fetch(slidesUrl, {
         headers: BIGGO_HEADERS,
@@ -1011,7 +1023,7 @@ async function enrichBigGoCallItem(item: BigGoRawCallItem): Promise<EarningsCall
 
   // 3. Fetch video if flagged
   if (item.has_video) {
-    const videoUrl = `${BIGGO_API_BASE}/stock/earnings-calls/file?type=video&call_id=${encodeURIComponent(item.call_id)}&region=tw`
+    const videoUrl = `${BIGGO_API_BASE}/stock/earnings-calls/file?type=video&call_id=${encodeURIComponent(item.call_id)}&region=${region}`
     promises.push(
       fetch(videoUrl, {
         headers: BIGGO_HEADERS,
@@ -1095,15 +1107,13 @@ async function fetchBigGoMultiWindowDashboard(
     const today = new Date()
     const windows: { start: string; end: string }[] = []
 
-    // BigGo spans cannot exceed 10 days. We query 6 windows of 6 days:
-    // Window -5 to 0: past 30 days (-30d to today)
-    // Window +1: next 6 days (today to +6d)
+    // BigGo spans cannot exceed 10 days. Query 7 windows of 6 days (-30d to +12d) in Asia/Taipei
     for (let i = -5; i <= 1; i++) {
       const s = new Date(today.getTime() + i * 6 * 86400000)
       const e = new Date(today.getTime() + (i + 1) * 6 * 86400000)
       windows.push({
-        start: s.toISOString().split('T')[0],
-        end: e.toISOString().split('T')[0]
+        start: getDateStringInTimeZone('Asia/Taipei', s),
+        end: getDateStringInTimeZone('Asia/Taipei', e)
       })
     }
 
@@ -1247,11 +1257,11 @@ export async function fetchEarningsCalls(
   const cacheKey = `${cleanSym || 'all'}_${market}_${limit}`
   const now = Date.now()
 
-  // 1. Check in-memory cache (unless explicitly bypassed)
+  // 1. Check bounded LRU cache (unless explicitly bypassed)
   if (!bypassCache) {
     const cached = earningsCallCache.get(cacheKey)
-    if (cached && cached.expiresAt > now) {
-      return cached.data
+    if (cached) {
+      return cached
     }
   }
 
@@ -1390,12 +1400,9 @@ export async function fetchEarningsCalls(
       source: 'BigGo Finance / MOPS / TWSE / TPEX / Yahoo Finance / Corporate IR'
     }
 
-    // Save to cache: full dataset for 10m, sparse fallback for only 5s
-    const ttl = pool.length > 25 ? CACHE_TTL_MS : 5_000
-    earningsCallCache.set(cacheKey, {
-      data: result,
-      expiresAt: Date.now() + ttl
-    })
+    // Save to bounded LRU cache: full dataset for 10m, targeted sparse results for 2m, empty for 30s
+    const ttl = pool.length > 25 ? CACHE_TTL_MS : pool.length > 0 ? 120_000 : 30_000
+    earningsCallCache.set(cacheKey, result, ttl)
 
     return result
   })()

@@ -278,71 +278,19 @@ export async function fetchGlobalMacroDashboard(): Promise<GlobalMacroDashboardR
   }
 }
 
+// Zero-hallucination policy: never emit hardcoded stale market quotes/yields/events as live data.
 function getFallbackEconomicEvents(): EconomicCalendarEvent[] {
-  return [
-    {
-      time: '待公布',
-      country: 'US',
-      event: '美國非農就業報告 (Nonfarm Payrolls, NFP)',
-      forecast: '165K',
-      previous: '142K',
-      status: 'upcoming',
-      impact: 'high'
-    },
-    {
-      time: '待公布',
-      country: 'US',
-      event: '美國失業率 (Unemployment Rate)',
-      forecast: '4.2%',
-      previous: '4.3%',
-      status: 'upcoming',
-      impact: 'high'
-    },
-    {
-      time: '待公布',
-      country: 'US',
-      event: 'ISM 製造業採購經理人指數 (PMI)',
-      forecast: '47.8',
-      previous: '46.8',
-      status: 'upcoming',
-      impact: 'high'
-    },
-    {
-      time: '日前發布',
-      country: 'JP',
-      event: '日本家庭實質支出 (YoY)',
-      actual: '-3.60%',
-      forecast: '-1.60%',
-      previous: '-3.30%',
-      status: 'released',
-      impact: 'medium'
-    }
-  ]
+  return []
 }
 
 function getFallbackIndicesFutures(): MacroQuoteItem[] {
-  return [
-    { name: 'Dow Jones 期指', last: '53,764.00', changePercent: '+0.04%', monthOrTime: 'Sep 26' },
-    { name: 'S&P 500 期指', last: '7,757.00', changePercent: '+0.03%', monthOrTime: 'Sep 26' },
-    { name: 'Nasdaq 100 期指', last: '29,549.75', changePercent: '+0.08%', monthOrTime: 'Sep 26' },
-    { name: 'S&P 500 VIX 期指', last: '16.10', changePercent: '-0.24%', monthOrTime: 'Sep 26' }
-  ]
+  return []
 }
 
 function getFallbackBondYields(): MacroQuoteItem[] {
-  return [
-    { name: '美國 10 年期公債殖利率', last: '4.763%', changePercent: '+0.02%' },
-    { name: '美國 2 年期公債殖利率', last: '4.340%', changePercent: '+0.14%' },
-    { name: '美國 30 年期公債殖利率', last: '5.241%', changePercent: '-0.04%' },
-    { name: '美國 3 個月期公債殖利率', last: '3.848%', changePercent: '+0.26%' }
-  ]
+  return []
 }
 
 function getFallbackCommodities(): MacroQuoteItem[] {
-  return [
-    { name: '黃金 (Gold)', last: '$4,523.16', changePercent: '-0.37%', monthOrTime: 'Dec 26' },
-    { name: 'WTI 原油', last: '$91.69', changePercent: '+0.43%', monthOrTime: 'Oct 26' },
-    { name: '布蘭特原油', last: '$94.12', changePercent: '+0.39%', monthOrTime: 'Nov 26' },
-    { name: '白銀 (Silver)', last: '$67.38', changePercent: '-0.48%', monthOrTime: 'Dec 26' }
-  ]
+  return []
 }

@@ -285,7 +285,7 @@ export function ApiKeyDialog() {
           {/* API Key 輸入框 */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold text-foreground">
+              <label htmlFor="byok-api-key" className="text-sm font-semibold text-foreground">
                 {PROVIDER_PRESETS[provider].name} API Key
               </label>
               {provider === 'groq' && (
@@ -332,16 +332,19 @@ export function ApiKeyDialog() {
 
             <div className="relative">
               <input
+                id="byok-api-key"
                 type={showKey ? 'text' : 'password'}
                 value={apiKey}
                 onChange={e => handleKeyChange(e.target.value)}
                 placeholder={PROVIDER_PRESETS[provider].placeholder}
-                className="h-11 w-full rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 pr-10 font-mono text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:border-[#17324D] dark:focus:border-[#FFB010] focus:outline-none focus:ring-1 focus:ring-[#17324D] dark:focus:ring-[#FFB010] shadow-2xs transition-colors"
+                className="h-11 w-full rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 pr-11 font-mono text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:border-[#17324D] dark:focus:border-[#FFB010] focus:outline-none focus:ring-1 focus:ring-[#17324D] dark:focus:ring-[#FFB010] shadow-2xs transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowKey(!showKey)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-pressed={showKey}
+                aria-label={showKey ? '隱藏 API 金鑰' : '顯示 API 金鑰'}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 title={showKey ? '隱藏金鑰' : '顯示金鑰'}
               >
                 {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -413,8 +416,9 @@ export function ApiKeyDialog() {
             {showAdvanced && (
               <div className="mt-3 space-y-3.5 rounded-xl border border-border/80 bg-muted/30 p-4">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-foreground">API Base URL</label>
+                  <label htmlFor="byok-base-url" className="text-sm font-semibold text-foreground">API Base URL</label>
                   <input
+                    id="byok-base-url"
                     type="text"
                     value={baseURL}
                     onChange={e => setBaseURL(e.target.value)}
@@ -429,6 +433,7 @@ export function ApiKeyDialog() {
           {/* 連線測試結果反饋 */}
           {testResult && (
             <div
+              role={testResult.success ? 'status' : 'alert'}
               className={`rounded-xl border p-3.5 text-sm ${
                 testResult.success
                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
@@ -437,9 +442,9 @@ export function ApiKeyDialog() {
             >
               <div className="flex items-center gap-2.5">
                 {testResult.success ? (
-                  <Check className="size-4.5 shrink-0" />
+                  <Check className="size-4 shrink-0" aria-hidden="true" />
                 ) : (
-                  <AlertCircle className="size-4.5 shrink-0" />
+                  <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
                 )}
                 <span className="font-semibold leading-normal">{testResult.message}</span>
               </div>
@@ -448,7 +453,7 @@ export function ApiKeyDialog() {
         </div>
 
         {/* 底部按鈕區 */}
-        <div className="flex items-center justify-between border-t border-border/70 bg-muted/30 px-6 py-4 sm:px-7">
+        <div className="flex flex-col-reverse flex-wrap gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-border/70 bg-muted/30 px-6 py-4 sm:px-7">
           <div>
             {hasCustomKey && (
               <button

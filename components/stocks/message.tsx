@@ -31,7 +31,7 @@ export function UserMessage({ children }: { children: React.ReactNode }) {
           {textContent && (
             <CopyButton
               value={textContent}
-              className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity shrink-0"
             />
           )}
         </div>
@@ -91,11 +91,13 @@ export function BotMessage({
                   )
                 }
 
+                const codeValue = String(children).replace(/\n$/, '')
+                const langKey = (match && match[1]) || 'text'
                 return (
                   <CodeBlock
-                    key={Math.random()}
+                    key={`${langKey}-${codeValue.length}-${codeValue.slice(0, 16)}`}
                     language={(match && match[1]) || ''}
-                    value={String(children).replace(/\n$/, '')}
+                    value={codeValue}
                     {...props}
                   />
                 )
@@ -164,12 +166,17 @@ export function SystemMessage({ children }: { children: React.ReactNode }) {
 
 export function SpinnerMessage() {
   return (
-    <div className="group relative flex items-start md:-ml-12 w-full min-w-0">
+    <div
+      className="group relative flex items-start md:-ml-12 w-full min-w-0"
+      role="status"
+      aria-live="polite"
+    >
       <div className="flex size-[22px] sm:size-[25px] shrink-0 select-none items-center justify-center overflow-hidden rounded-md mt-0.5">
         <StockbotLogo className="size-[22px] sm:size-[25px]" />
       </div>
-      <div className="ml-2.5 sm:ml-4 h-[24px] flex flex-row items-center flex-1 min-w-0 space-y-2 overflow-hidden px-0 sm:px-1">
+      <div className="ml-2.5 sm:ml-4 h-[24px] flex flex-row items-center gap-2 flex-1 min-w-0 overflow-hidden px-0 sm:px-1">
         {spinner}
+        <span className="text-xs text-muted-foreground">分析與檢索中...</span>
       </div>
     </div>
   )

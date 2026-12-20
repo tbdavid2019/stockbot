@@ -2,27 +2,23 @@
 
 import * as React from 'react'
 import Textarea from 'react-textarea-autosize'
-
 import { useActions, useUIState } from '@ai-sdk/rsc'
+import { Paperclip, FileText, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { nanoid } from 'nanoid'
 
 import { UserMessage } from './stocks/message'
 import { type AI } from '@/lib/chat/actions'
 import { Button } from '@/components/ui/button'
-import { IconArrowDown, IconPlus, IconClose } from '@/components/ui/icons'
-import { Paperclip, FileText } from 'lucide-react'
+import { IconArrowDown, IconClose } from '@/components/ui/icons'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip'
 import { useEnterSubmit } from '@/lib/hooks/use-enter-submit'
-import { nanoid } from 'nanoid'
-import { useRouter } from 'next/navigation'
-
 import { useLocalStorage } from '@/lib/hooks/use-local-storage'
 import { useUserApiKey } from '@/lib/hooks/use-user-api-key'
-import { CHAT_NEW_EVENT } from '@/lib/chat-history'
-import { toast } from 'sonner'
 
 interface AttachedDocument {
   filename: string
@@ -39,22 +35,25 @@ export function PromptForm({
   input: string
   setInput: (value: string) => void
 }) {
-  const router = useRouter()
   const { formRef, onKeyDown } = useEnterSubmit()
   const inputRef = React.useRef<HTMLTextAreaElement>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const { submitUserMessage } = useActions()
-  const [_, setMessages] = useUIState<typeof AI>()
+  const [, setMessages] = useUIState<typeof AI>()
   const { serializedConfig, config: userKeyConfig, openDialog } = useUserApiKey()
   const [lang] = useLocalStorage<'zh' | 'en'>('stockbot_lang', 'zh')
 
-  const [attachedDoc, setAttachedDoc] = React.useState<AttachedDocument | null>(
-    null
-  )
+  const [attachedDoc, setAttachedDoc] = React.useState<AttachedDocument | null>(null)
   const [isUploading, setIsUploading] = React.useState(false)
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
 
+  // Only auto-focus on desktop fine-pointer devices to avoid popping OS keyboard on mobile load
   React.useEffect(() => {
-    if (inputRef.current) {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(pointer: fine)').matches &&
+      inputRef.current
+    ) {
       inputRef.current.focus()
     }
   }, [])
@@ -63,12 +62,16 @@ export function PromptForm({
     if (!file) return
 
     if (file.size > 25 * 1024 * 1024) {
-      toast.error('檔案大小不能超過 25MB')
+      toast.error(lang === 'en' ? 'File size must not exceed 25MB.' : '檔案大小不能超過 25MB')
       return
     }
 
     setIsUploading(true)
-    const toastId = toast.loading(`正在透過 2MD AnyDoc 解析 ${file.name}...`)
+    const toastId = toast.loading(
+      lang === 'en'
+        ? `Parsing ${file.name} via 2MD AnyDoc...`
+        : `正在透過 2MD AnyDoc 解析 ${file.name}...`
+    )
 
     try {
       const formData = new FormData()
@@ -79,10 +82,10 @@ export function PromptForm({
         body: formData
       })
 
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
 
       if (!res.ok || !data.success) {
-        throw new Error(data.error || '檔案解析失敗')
+        throw new Error(data.error || (lang === 'en' ? 'File parsing failed' : '檔案解析失敗'))
       }
 
       setAttachedDoc({
@@ -94,12 +97,15 @@ export function PromptForm({
       })
 
       toast.success(
-        `✅ ${file.name} 解析完成！${data.pages ? `(共 ${data.pages} 頁)` : ''}`,
+        lang === 'en'
+          ? `${file.name} parsed${data.pages ? ` (${data.pages} pages)` : ''}.`
+          : `${file.name} 解析完成${data.pages ? ` (共 ${data.pages} 頁)` : ''}`,
         { id: toastId }
       )
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Upload document error:', err)
-      toast.error(`❌ 解析失敗: ${err.message || '請確認檔案格式'}`, {
+      const msg = err instanceof Error ? err.message : lang === 'en' ? 'Check file format' : '請確認檔案格式'
+      toast.error(lang === 'en' ? `Parse failed: ${msg}` : `解析失敗: ${msg}`, {
         id: toastId
       })
     } finally {
@@ -111,31 +117,35 @@ export function PromptForm({
   }
 
   const handleSubmitForm = async () => {
+    if (isSubmitting || isUploading) return
     const value = input.trim()
     if (!value && !attachedDoc) return
 
     if (userKeyConfig && !userKeyConfig.model?.trim()) {
-      toast.error('請先在自備金鑰設定選擇模型')
+      toast.error(lang === 'en' ? 'Please select a model in BYOK settings first.' : '請先在自備金鑰設定選擇模型')
       openDialog()
       return
     }
 
+    const previousInput = input
     const currentDoc = attachedDoc
-    setInput('')
-    setAttachedDoc(null)
+    const optimisticId = nanoid()
 
-    // Construct user display
     let userDisplayNode: React.ReactNode
     let fullPromptPayload: string
 
     if (currentDoc) {
       userDisplayNode = (
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent border border-border text-[#17324D] dark:text-[#FFB010] text-xs font-semibold">
-            <span>📑 附件財報/文件：{currentDoc.filename}</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent border border-border text-accent-foreground text-xs font-semibold">
+            <FileText className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {lang === 'en' ? 'Attachment: ' : '附件財報/文件：'}
+              {currentDoc.filename}
+            </span>
             {currentDoc.pages ? (
-              <span className="text-xs opacity-75">
-                ({currentDoc.pages} 頁)
+              <span className="text-xs opacity-80">
+                ({currentDoc.pages} {lang === 'en' ? 'p.' : '頁'})
               </span>
             ) : null}
           </div>
@@ -152,62 +162,80 @@ export function PromptForm({
       fullPromptPayload = value
     }
 
-    // Optimistically add user message UI
+    setIsSubmitting(true)
+    setInput('')
+    setAttachedDoc(null)
+
     setMessages(currentMessages => [
       ...currentMessages,
       {
-        id: nanoid(),
+        id: optimisticId,
         display: <UserMessage>{userDisplayNode}</UserMessage>
       }
     ])
 
-    // Submit to AI
-    const responseMessage = await submitUserMessage(fullPromptPayload, serializedConfig)
-    setMessages(currentMessages => [...currentMessages, responseMessage])
+    try {
+      const responseMessage = await submitUserMessage(fullPromptPayload, serializedConfig)
+      setMessages(currentMessages => [...currentMessages, responseMessage])
+    } catch (err: unknown) {
+      console.error('[PromptForm] submitUserMessage failed:', err)
+      // Restore draft & attached document so the user never loses work on transient errors
+      setInput(previousInput)
+      setAttachedDoc(currentDoc)
+      setMessages(currentMessages => currentMessages.filter(m => m.id !== optimisticId))
+      toast.error(
+        lang === 'en'
+          ? 'Request failed or timed out. Your message and attachment were restored.'
+          : '送出失敗或連線逾時，已為您保留文字與附件，請重試。'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <form
       ref={formRef}
-      onSubmit={async (e: any) => {
+      onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
 
-        if (window.innerWidth < 600) {
-          e.target['message']?.blur()
+        if (typeof window !== 'undefined' && window.innerWidth < 600) {
+          const field = e.currentTarget.elements.namedItem('message') as HTMLElement | null
+          field?.blur()
         }
 
         await handleSubmitForm()
       }}
     >
-      {/* Hidden file input */}
       <input
         type="file"
         ref={fileInputRef}
         className="hidden"
         accept=".pdf,.doc,.docx,.xlsx,.xls,.csv,.txt,.md"
+        aria-label={lang === 'en' ? 'Upload financial document' : '上傳財報或文件'}
         onChange={e => {
           const file = e.target.files?.[0]
-          if (file) handleFileUpload(file)
+          if (file) void handleFileUpload(file)
         }}
       />
 
-      <div className="flex flex-col rounded-2xl border border-border bg-card p-2 sm:p-2.5 shadow-xs transition-all focus-within:border-[#17324D] dark:focus-within:border-[#FFB010] focus-within:ring-1 focus-within:ring-[#17324D]/25 dark:focus-within:ring-[#FFB010]/30">
-        {/* Attached Document Preview Chip */}
+      <div className="flex flex-col rounded-2xl border border-border bg-card p-2 sm:p-2.5 shadow-xs transition-all focus-within:border-foreground/50 focus-within:ring-1 focus-within:ring-primary/30">
         {attachedDoc && (
-          <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-accent/80 px-2.5 py-1 text-xs text-[#17324D] dark:text-[#FFB010]">
-            <FileText className="size-3.5 text-[#17324D] dark:text-[#FFB010]" />
+          <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-accent/80 px-2.5 py-1.5 text-xs text-accent-foreground">
+            <FileText className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="font-semibold truncate max-w-[220px] sm:max-w-xs">
               {attachedDoc.filename}
             </span>
             {attachedDoc.pages && (
-              <span className="rounded bg-accent px-1.5 py-0.5 text-xs text-accent-foreground font-semibold">
+              <span className="rounded bg-background/70 px-1.5 py-0.5 text-xs font-semibold">
                 {attachedDoc.pages} {lang === 'en' ? 'pages' : '頁'}
               </span>
             )}
             <button
               type="button"
               onClick={() => setAttachedDoc(null)}
-              className="ml-auto text-[#17324D] hover:opacity-80 dark:text-[#FFB010]"
+              className="ml-auto inline-flex size-6 items-center justify-center rounded-md hover:bg-background/60"
+              aria-label={lang === 'en' ? 'Remove attachment' : '移除附件'}
               title={lang === 'en' ? 'Remove attachment' : '移除附件'}
             >
               <IconClose className="size-3.5" />
@@ -216,77 +244,53 @@ export function PromptForm({
         )}
 
         <div className="flex items-end gap-1.5 sm:gap-2">
-          {/* Left Action Buttons */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 pb-1">
-            {/* New Chat Button */}
+          <div className="flex shrink-0 items-center gap-1 pb-0.5">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   type="button"
                   variant="outline"
                   size="icon"
-                  className="size-8 rounded-full bg-card p-0 border border-border hover:bg-muted text-foreground"
-                  onClick={() => {
-                    window.dispatchEvent(new CustomEvent(CHAT_NEW_EVENT))
-                    window.location.href = '/'
-                  }}
-                >
-                  <IconPlus className="size-4" />
-                  <span className="sr-only">New Chat</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {lang === 'en' ? 'Start New Chat' : '開啟新對話 (New Chat)'}
-              </TooltipContent>
-            </Tooltip>
-
-            {/* Upload Document / PDF / Financial Report Button */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  disabled={isUploading}
-                  className="size-8 rounded-full bg-card p-0 border border-border hover:text-[#17324D] hover:border-[#17324D] dark:hover:text-[#FFB010] dark:hover:border-[#FFB010] text-foreground"
+                  disabled={isUploading || isSubmitting}
+                  className="size-9 rounded-full bg-card p-0 border border-border hover:border-foreground/40 text-foreground"
+                  aria-label={
+                    lang === 'en'
+                      ? 'Upload financial report, PDF or spreadsheet'
+                      : '上傳財報、年報、PDF 或 Excel 文件解讀'
+                  }
                   onClick={() => fileInputRef.current?.click()}
                 >
                   {isUploading ? (
-                    <div className="size-3.5 animate-spin rounded-full border-2 border-[#17324D] dark:border-[#FFB010] border-t-transparent" />
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Paperclip className="size-4" />
+                    <Paperclip className="size-4" aria-hidden="true" />
                   )}
-                  <span className="sr-only">
-                    {lang === 'en'
-                      ? 'Upload financial report, annual report, or PDF'
-                      : '上傳財報、年報、PDF或文件'}
-                  </span>
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
                 {lang === 'en'
-                  ? 'Upload financial report, annual report, PDF or spreadsheet'
+                  ? 'Upload financial report, PDF or spreadsheet'
                   : '上傳財報、年報、PDF 或 Excel 文件解讀'}
               </TooltipContent>
             </Tooltip>
           </div>
 
-          {/* Input Textarea */}
           <Textarea
             ref={inputRef}
             tabIndex={0}
             onKeyDown={onKeyDown}
+            disabled={isSubmitting}
+            aria-label={lang === 'en' ? 'Chat message input' : '輸入股票分析問題'}
             placeholder={
               attachedDoc
                 ? lang === 'en'
                   ? 'Enter analysis prompt (e.g. margins, valuation)...'
                   : '輸入分析指令（例如：分析毛利率與自由現金流）...'
                 : lang === 'zh'
-                  ? '輸入股票、問題或 📎 上傳財報（如：台積電、NVDA、SPCX）...'
+                  ? '輸入股票、問題或上傳財報（如：台積電、NVDA、SPCX）...'
                   : 'Message or upload reports (e.g. 2330, NVDA, SPCX)...'
             }
-            className="flex-1 min-h-[44px] max-h-48 resize-none bg-transparent px-2 py-2 text-base leading-relaxed focus-within:outline-none placeholder:text-muted-foreground"
-            autoFocus
+            className="flex-1 min-h-[44px] max-h-48 resize-none bg-transparent px-2 py-2 text-base leading-relaxed focus-within:outline-none placeholder:text-muted-foreground disabled:opacity-60"
             spellCheck={false}
             autoComplete="off"
             autoCorrect="off"
@@ -296,23 +300,28 @@ export function PromptForm({
             onChange={e => setInput(e.target.value)}
           />
 
-          {/* Submit Button */}
-          <div className="flex shrink-0 items-center pb-1">
+          <div className="flex shrink-0 items-center pb-0.5">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   type="submit"
                   size="icon"
-                  className="size-8 sm:size-9 rounded-xl shadow-2xs active:scale-95 transition-transform"
-                  disabled={(input.trim() === '' && !attachedDoc) || isUploading}
+                  className="size-9 rounded-xl shadow-2xs active:scale-95 transition-transform"
+                  aria-label={lang === 'en' ? 'Send message' : '傳送訊息'}
+                  disabled={(input.trim() === '' && !attachedDoc) || isUploading || isSubmitting}
                 >
-                  <div className="rotate-180">
-                    <IconArrowDown className="size-4" />
-                  </div>
-                  <span className="sr-only">Send message</span>
+                  {isSubmitting ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <div className="rotate-180">
+                      <IconArrowDown className="size-4" />
+                    </div>
+                  )}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>傳送訊息 (Send message)</TooltipContent>
+              <TooltipContent>
+                {lang === 'en' ? 'Send message' : '傳送訊息 (Send)'}
+              </TooltipContent>
             </Tooltip>
           </div>
         </div>

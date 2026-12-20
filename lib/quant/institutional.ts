@@ -51,22 +51,19 @@ export interface InstitutionalFlowResult {
   history: DailyInstitutionalRecord[]
 }
 
-// In-memory cache with TTL for recent TWSE and TPEX datasets to avoid midnight cache poisoning
+import { BoundedTtlCache, getTaipeiDateString } from '../cache-utils.ts'
+export { getTaipeiDateString }
+
+// Bounded LRU in-memory cache with TTL for recent TWSE and TPEX datasets
+const twseCache = new BoundedTtlCache<{ stat: string; data: string[][] }>({
+  maxEntries: 30,
+  defaultTtlMs: 300_000
+})
 interface CacheEntry<T> {
   data: T
   expiresAt: number
 }
-const twseCache = new Map<string, CacheEntry<{ stat: string; data: string[][] }>>()
 let tpexCache: CacheEntry<Array<Record<string, string>>> | null = null
-
-export function getTaipeiDateString(date: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Taipei',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(date)
-}
 
 function parseTpexDate(raw?: string): string | null {
   if (!raw || typeof raw !== 'string') return null
@@ -99,10 +96,9 @@ function getRecentTradingDates(count: number = 8): string[] {
 }
 
 async function fetchTwseT86(dateStr: string): Promise<string[][] | null> {
-  const now = Date.now()
   const cached = twseCache.get(dateStr)
-  if (cached && cached.expiresAt > now) {
-    return cached.data.data
+  if (cached) {
+    return cached.data
   }
   try {
     const res = await fetch(
@@ -116,7 +112,7 @@ async function fetchTwseT86(dateStr: string): Promise<string[][] | null> {
     if (json.stat === 'OK' && Array.isArray(json.data) && json.data.length > 0) {
       const todayInTaipei = getTaipeiDateString().replace(/-/g, '')
       const ttl = dateStr === todayInTaipei ? 600_000 : 12 * 3600_000
-      twseCache.set(dateStr, { data: { stat: json.stat, data: json.data }, expiresAt: now + ttl })
+      twseCache.set(dateStr, { stat: json.stat, data: json.data }, ttl)
       return json.data
     }
   } catch (err) {
@@ -355,21 +351,37 @@ export async function fetchInstitutionalFlow(symbol: string): Promise<Institutio
     }
   }
 
-  // Also query quantitative snapshot for foreign holdings % and price
-  let foreignPercent: number | undefined
-  let institutionalPercent: number | undefined
-  let insiderPercent: number | undefined
-
-  // If no history found from TWSE/TPEX (e.g. US stock or offline), construct fallback flow
+  // Do not fabricate zeroed institutional flow records or misleading neutral signals when data is unavailable
   if (history.length === 0) {
-    const todayStr = getTaipeiDateString()
-    history.push({
-      date: todayStr,
-      foreignNet: 0,
-      trustNet: 0,
-      dealerNet: 0,
-      totalNet: 0
-    })
+    return {
+      symbol: cleanSymbol,
+      companyName,
+      market,
+      latestDate: '—',
+      today: {
+        foreignNet: 0,
+        trustNet: 0,
+        dealerNet: 0,
+        totalNet: 0
+      },
+      fiveDayCumulative: {
+        foreignNet: 0,
+        trustNet: 0,
+        dealerNet: 0,
+        totalNet: 0
+      },
+      streaks: {
+        foreign: { days: 0, type: 'neutral' },
+        trust: { days: 0, type: 'neutral' },
+        total: { days: 0, type: 'neutral' }
+      },
+      signals: {
+        tag: '暫無三大法人資料',
+        sentiment: 'neutral',
+        description: '目前查無此標的之 TWSE / TPEX 三大法人買賣超紀錄（僅支援台股上市櫃，美股或離線期間不適用）。'
+      },
+      history: []
+    }
   }
 
   const todayRecord = history[0]
@@ -403,11 +415,6 @@ export async function fetchInstitutionalFlow(symbol: string): Promise<Institutio
     },
     fiveDayCumulative,
     streaks,
-    ownership: {
-      foreignPercent,
-      institutionalPercent,
-      insiderPercent
-    },
     signals,
     history
   }

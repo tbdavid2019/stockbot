@@ -258,8 +258,9 @@ export async function lookupTaiwanCompany(rawQuery: string): Promise<TaiwanCompa
       registeredName = rawQuery.trim()
     }
 
-    // Shard lookup via first character
-    const firstChar = registeredName[0]
+    // Shard lookup via surrogate-safe first codepoint
+    const firstChar = Array.from(registeredName)[0] || ''
+    if (!firstChar) return null
     const shard = await getCompanyShard(firstChar, index)
     if (!shard) return null
 
@@ -318,11 +319,17 @@ export async function lookupTaiwanCompany(rawQuery: string): Promise<TaiwanCompa
       }
     })
 
-    // Validate origin for SSRF / external link safety
-    const safeWebUrl =
-      rawRecord.webUrl && rawRecord.webUrl.startsWith('https://taiwan-company-network.david888.com')
-        ? rawRecord.webUrl
-        : `https://taiwan-company-network.david888.com/graph?company=${encodeURIComponent(rawRecord.name)}`
+    // Validate strict origin for external link safety (prevents .evil.com prefix bypass)
+    const fallbackGraphUrl = `https://taiwan-company-network.david888.com/graph?company=${encodeURIComponent(rawRecord.name)}`
+    let safeWebUrl = fallbackGraphUrl
+    if (rawRecord.webUrl) {
+      try {
+        const parsed = new URL(rawRecord.webUrl)
+        if (parsed.origin === 'https://taiwan-company-network.david888.com') {
+          safeWebUrl = parsed.toString()
+        }
+      } catch {}
+    }
 
     const result: TaiwanCompanyRecord = {
       name: rawRecord.name,

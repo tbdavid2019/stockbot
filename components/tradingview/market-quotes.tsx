@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
+import { usePriceColor } from '@/lib/hooks/use-price-color'
 
 export interface MarketQuote {
   symbol: string
@@ -9,21 +11,23 @@ export interface MarketQuote {
   price?: string
   change?: number
   changePercent?: number
+  stale?: boolean
 }
 
-const DEFAULT_QUOTES: MarketQuote[] = [
-  { symbol: '2330', name: '台積電', market: 'TW', price: '2390', change: -30, changePercent: -1.24 },
-  { symbol: 'NVDA', name: 'NVIDIA', market: 'US', price: '221.97', change: 5.5, changePercent: 2.54 },
-  { symbol: '2317', name: '鴻海', market: 'TW', price: '245.5', change: -4.5, changePercent: -1.8 },
-  { symbol: 'AAPL', name: 'Apple', market: 'US', price: '343.99', change: 4.49, changePercent: 1.32 },
-  { symbol: '2454', name: '聯發科', market: 'TW', price: '4035', change: -105, changePercent: -2.54 },
-  { symbol: 'MSFT', name: 'Microsoft', market: 'US', price: '532.95', change: 1.08, changePercent: 0.2 },
-  { symbol: '2382', name: '廣達', market: 'TW', price: '322.5', change: -6, changePercent: -1.83 },
-  { symbol: 'TSLA', name: 'Tesla', market: 'US', price: '386.47', change: 12.76, changePercent: 3.41 },
-  { symbol: '2881', name: '富邦金', market: 'TW', price: '159', change: 0.5, changePercent: 0.32 },
-  { symbol: 'GOOGL', name: 'Alphabet', market: 'US', price: '334.76', change: -5.51, changePercent: -1.62 },
-  { symbol: '2603', name: '長榮', market: 'TW', price: '258.5', change: 1, changePercent: 0.39 },
-  { symbol: 'META', name: 'Meta', market: 'US', price: '697.52', change: 3.27, changePercent: 0.47 }
+// Symbol metadata only — NO hardcoded fake prices
+const INITIAL_SYMBOLS: MarketQuote[] = [
+  { symbol: '2330', name: '台積電', market: 'TW' },
+  { symbol: 'NVDA', name: 'NVIDIA', market: 'US' },
+  { symbol: '2317', name: '鴻海', market: 'TW' },
+  { symbol: 'AAPL', name: 'Apple', market: 'US' },
+  { symbol: '2454', name: '聯發科', market: 'TW' },
+  { symbol: 'MSFT', name: 'Microsoft', market: 'US' },
+  { symbol: '2382', name: '廣達', market: 'TW' },
+  { symbol: 'TSLA', name: 'Tesla', market: 'US' },
+  { symbol: '2881', name: '富邦金', market: 'TW' },
+  { symbol: 'GOOGL', name: 'Alphabet', market: 'US' },
+  { symbol: '2603', name: '長榮', market: 'TW' },
+  { symbol: 'META', name: 'Meta', market: 'US' }
 ]
 
 export function MarketQuotes({
@@ -31,7 +35,10 @@ export function MarketQuotes({
 }: {
   onSelect?: (quote: MarketQuote) => void
 }) {
-  const [quotes, setQuotes] = useState<MarketQuote[]>(DEFAULT_QUOTES)
+  const { getChangeTextClass, getDirectionGlyph } = usePriceColor()
+  const [quotes, setQuotes] = useState<MarketQuote[]>(INITIAL_SYMBOLS)
+  const [isDegraded, setIsDegraded] = useState(false)
+  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -47,7 +54,9 @@ export function MarketQuotes({
         if (Array.isArray(data.quotes) && data.quotes.length > 0) {
           setQuotes(data.quotes)
         }
+        setIsDegraded(Boolean(data.degraded || data.error))
       } catch (error) {
+        if (isMounted) setIsDegraded(true)
         console.warn('[MarketQuotes] Failed to load live quotes from /api/market-quotes:', error)
       }
     }
@@ -64,58 +73,79 @@ export function MarketQuotes({
   if (quotes.length === 0) return null
 
   return (
-    <div className="w-full overflow-hidden border-t border-border/70 bg-card/50 py-1 sm:py-1.5">
-      <div className="ticker-track flex min-w-max shrink-0 items-center hover:[animation-play-state:paused]">
-        {[...quotes, ...quotes].map((quote, index) => {
-          const isPositive = typeof quote.changePercent === 'number' && quote.changePercent >= 0
-          const hasChange = typeof quote.changePercent === 'number'
+    <div className="group/ticker relative flex w-full items-center overflow-hidden border-t border-border/70 bg-card/60">
+      <button
+        type="button"
+        onClick={() => setPaused(p => !p)}
+        aria-pressed={paused}
+        aria-label={paused ? '繼續行情跑馬燈' : '暫停行情跑馬燈'}
+        title={paused ? '繼續跑馬燈' : '暫停跑馬燈'}
+        className="z-10 flex size-8 shrink-0 items-center justify-center border-r border-border/70 bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
+      </button>
 
-          return (
-            <button
-              type="button"
-              key={`${quote.market}-${quote.symbol}-${index}`}
-              className="flex shrink-0 items-center gap-1.5 border-r border-border/60 px-3 text-left text-xs transition-colors hover:bg-muted/60 sm:gap-2 sm:px-3.5"
-              aria-hidden={index >= quotes.length}
-              tabIndex={index >= quotes.length ? -1 : 0}
-              onClick={() => {
-                if (onSelect) {
-                  onSelect(quote)
-                } else {
-                  window.dispatchEvent(
-                    new CustomEvent<MarketQuote>('stockbot-market-quote', {
-                      detail: quote
-                    })
-                  )
-                }
-              }}
-              title={`${quote.name} (${quote.symbol}) 最新行情與財務情報`}
-            >
-              <span className="font-semibold text-foreground">
-                {quote.name}
-              </span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                ({quote.symbol})
-              </span>
-              <span className="font-mono font-bold tabular-nums text-foreground">
-                {quote.price
-                  ? `${quote.market === 'TW' ? 'NT$' : '$'}${Number(quote.price).toLocaleString('en-US', { minimumFractionDigits: quote.market === 'TW' ? 0 : 2, maximumFractionDigits: 2 })}`
-                  : '—'}
-              </span>
-              {hasChange && (
-                <span
-                  className={`font-mono text-[11px] font-semibold tabular-nums ${
-                    isPositive
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-[#A9471D] dark:text-[#E07A5F]'
-                  }`}
-                >
-                  {isPositive ? '+' : ''}
-                  {quote.changePercent?.toFixed(2)}%
+      {isDegraded && (
+        <span
+          className="z-10 shrink-0 border-r border-border/70 bg-accent/70 px-2 py-1 text-xs font-medium text-accent-foreground"
+          title="即時報價暫時無法連線，僅顯示標的或快取參考"
+        >
+          延遲
+        </span>
+      )}
+
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <div
+          className={`ticker-track flex min-w-max shrink-0 items-center group-focus-within/ticker:[animation-play-state:paused] hover:[animation-play-state:paused] ${
+            paused ? '[animation-play-state:paused]' : ''
+          }`}
+        >
+          {[...quotes, ...quotes].map((quote, index) => {
+            const hasChange = typeof quote.changePercent === 'number'
+            const pct = quote.changePercent ?? 0
+
+            return (
+              <button
+                type="button"
+                key={`${quote.market}-${quote.symbol}-${index}`}
+                className="flex min-h-8 shrink-0 items-center gap-1.5 border-r border-border/60 px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted/60 sm:gap-2 sm:px-3.5"
+                aria-hidden={index >= quotes.length}
+                tabIndex={index >= quotes.length ? -1 : 0}
+                onClick={() => {
+                  if (onSelect) {
+                    onSelect(quote)
+                  } else {
+                    window.dispatchEvent(
+                      new CustomEvent<MarketQuote>('stockbot-market-quote', {
+                        detail: quote
+                      })
+                    )
+                  }
+                }}
+                title={`${quote.name} (${quote.symbol}) 最新行情與財務情報${quote.stale ? '（資料暫時延遲）' : ''}`}
+              >
+                <span className="font-semibold text-foreground">{quote.name}</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  ({quote.symbol})
                 </span>
-              )}
-            </button>
-          )
-        })}
+                <span className="font-mono font-bold tabular-nums text-foreground">
+                  {quote.price
+                    ? `${quote.market === 'TW' ? 'NT$' : '$'}${Number(quote.price).toLocaleString('en-US', {
+                        minimumFractionDigits: quote.market === 'TW' ? 0 : 2,
+                        maximumFractionDigits: 2
+                      })}`
+                    : '—'}
+                </span>
+                {hasChange && (
+                  <span className={`font-mono text-xs font-semibold tabular-nums ${getChangeTextClass(pct)}`}>
+                    {getDirectionGlyph(pct)} {pct > 0 ? '+' : ''}
+                    {pct.toFixed(2)}%
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )

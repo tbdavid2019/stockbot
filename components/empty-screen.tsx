@@ -361,7 +361,7 @@ export function EmptyScreen({ wide = false }: { wide?: boolean }) {
             <TrendingUp className="size-3.5 text-[#A9471D] dark:text-[#FFB010]" />
             <span>888 StockBot · {lang === 'zh' ? 'AI 智慧投資情報' : 'AI Market Intelligence'}</span>
           </span>
-          <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-600/25">
             Live v4.5
           </span>
         </div>
@@ -373,8 +373,8 @@ export function EmptyScreen({ wide = false }: { wide?: boolean }) {
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-3xl">
           {lang === 'zh'
-            ? '整合公開資訊觀測站 (MOPS) 重訊、TWSE/TPEX 官方 Webcast、美股 Earnings Call、TradingView 即時圖表、Yahoo Finance 原生財報與 13 位投資大師多空量化模型。'
-            : 'Integrating MOPS earnings calls, TWSE/TPEX official webcasts, US corporate earnings, interactive TradingView charts, Yahoo Fundamentals, and multi-analyst consensus models.'}
+            ? '整合公開資訊觀測站 (MOPS) 重訊、TWSE/TPEX 官方 Webcast、美股 Earnings Call、TradingView 即時圖表、Yahoo Finance 原生財報與 16 位投資大師與量化模型。'
+            : 'Integrating MOPS earnings calls, TWSE/TPEX official webcasts, US corporate earnings, interactive TradingView charts, Yahoo Fundamentals, and 16-master consensus models.'}
         </p>
       </div>
 
@@ -484,12 +484,12 @@ export function EmptyScreen({ wide = false }: { wide?: boolean }) {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-1">
               <span className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-800 dark:text-amber-400 border border-amber-600/25">
                   <BarChart3 className="size-4" />
                 </span>
                 <span>{lang === 'zh' ? '原生財報與大師觀點' : 'Financials & Masters'}</span>
               </span>
-              <span className="rounded bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 border border-amber-500/20">
+              <span className="rounded bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-400 border border-amber-600/25">
                 2MD AI
               </span>
             </div>
@@ -527,7 +527,7 @@ export function EmptyScreen({ wide = false }: { wide?: boolean }) {
               className="inline-flex items-center gap-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground hover:underline truncate cursor-pointer"
             >
               <MessageSquare className="size-3 shrink-0" />
-              <span className="truncate">{lang === 'zh' ? 'Apple 13 位大師圓桌評價' : 'Apple multi-analyst evaluation'}</span>
+              <span className="truncate">{lang === 'zh' ? 'Apple 16 位大師圓桌評價' : 'Apple multi-analyst evaluation'}</span>
             </button>
           </div>
         </div>
@@ -599,9 +599,9 @@ export function EmptyScreen({ wide = false }: { wide?: boolean }) {
                         <span>{lang === 'zh' ? '研調' : 'Research'}</span>
                       </span>
                     )}
-                    <h4 className="text-xs sm:text-sm font-semibold text-foreground group-hover:text-[#A9471D] dark:group-hover:text-[#FFB010] transition-colors truncate">
+                    <h2 className="text-xs sm:text-sm font-semibold text-foreground group-hover:text-[#A9471D] dark:group-hover:text-[#FFB010] transition-colors truncate">
                       {example.heading}
-                    </h4>
+                    </h2>
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                     {example.subheading}

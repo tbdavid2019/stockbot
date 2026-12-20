@@ -55,11 +55,13 @@ export function BotCaption({ content }: BotCaptionProps) {
                   )
                 }
 
+                const codeValue = String(children).replace(/\n$/, '')
+                const langKey = (match && match[1]) || 'text'
                 return (
                   <CodeBlock
-                    key={Math.random()}
+                    key={`${langKey}-${codeValue.length}-${codeValue.slice(0, 16)}`}
                     language={(match && match[1]) || ''}
-                    value={String(children).replace(/\n$/, '')}
+                    value={codeValue}
                     {...props}
                   />
                 )
