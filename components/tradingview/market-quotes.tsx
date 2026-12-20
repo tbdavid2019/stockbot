@@ -39,6 +39,7 @@ export function MarketQuotes({
   const [quotes, setQuotes] = useState<MarketQuote[]>(INITIAL_SYMBOLS)
   const [isDegraded, setIsDegraded] = useState(false)
   const [paused, setPaused] = useState(false)
+  const [forceRun, setForceRun] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -72,17 +73,29 @@ export function MarketQuotes({
 
   if (quotes.length === 0) return null
 
+  const handleTogglePause = () => {
+    setPaused(prev => {
+      const next = !prev
+      setForceRun(!next)
+      return next
+    })
+  }
+
   return (
-    <div className="group/ticker relative flex w-full items-center overflow-hidden border-t border-border/70 bg-card/60">
+    <div className="relative flex w-full items-center overflow-hidden border-t border-border/70 bg-card/60">
       <button
         type="button"
-        onClick={() => setPaused(p => !p)}
+        onClick={handleTogglePause}
         aria-pressed={paused}
         aria-label={paused ? '繼續行情跑馬燈' : '暫停行情跑馬燈'}
         title={paused ? '繼續跑馬燈' : '暫停跑馬燈'}
         className="z-10 flex size-8 shrink-0 items-center justify-center border-r border-border/70 bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
-        {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
+        {paused ? (
+          <Play className="size-3.5" aria-hidden="true" />
+        ) : (
+          <Pause className="size-3.5" aria-hidden="true" />
+        )}
       </button>
 
       {isDegraded && (
@@ -96,7 +109,8 @@ export function MarketQuotes({
 
       <div className="min-w-0 flex-1 overflow-hidden">
         <div
-          className={`ticker-track flex min-w-max shrink-0 items-center group-focus-within/ticker:[animation-play-state:paused] hover:[animation-play-state:paused] ${
+          style={paused ? { animationPlayState: 'paused' } : forceRun ? { animationPlayState: 'running' } : undefined}
+          className={`ticker-track flex w-max shrink-0 items-center hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] ${
             paused ? '[animation-play-state:paused]' : ''
           }`}
         >
@@ -111,7 +125,9 @@ export function MarketQuotes({
                 className="flex min-h-8 shrink-0 items-center gap-1.5 border-r border-border/60 px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted/60 sm:gap-2 sm:px-3.5"
                 aria-hidden={index >= quotes.length}
                 tabIndex={index >= quotes.length ? -1 : 0}
-                onClick={() => {
+                onClick={e => {
+                  // Release focus after click so focus-within never freezes the ticker
+                  e.currentTarget.blur()
                   if (onSelect) {
                     onSelect(quote)
                   } else {

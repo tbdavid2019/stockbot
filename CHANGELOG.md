@@ -2,6 +2,14 @@
 
 本專案遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/) 格式規範記錄各版本更新與功能演進。
 
+## [2026-12-20] - 修復行情跑馬燈因焦點鎖定導致停止捲動
+
+### 🐛 修復 ([`components/tradingview/market-quotes.tsx`](components/tradingview/market-quotes.tsx))
+- **移除外層 `group-focus-within/ticker` 暫停樣式**：避免點擊暫停/播放按鈕或任一個股報價後，焦點留在外層容器導致跑馬燈永遠處於 `paused` 狀態。
+- **改用 `w-max` 搭配內層 `focus-within`**：點擊個股後自動 `blur()` 釋放焦點，保留鍵盤導覽時的自動暫停體驗，並讓手動點擊播放按鈕可明確恢復滾動。
+
+---
+
 ## [2026-12-20] - 全方位安全強化、Zod v4 修復、零幻覺數據治理、漲跌色切換鈕與架構瘦身
 
 ### 🔒 緊急安全與執行期修復 (Wave 1)
