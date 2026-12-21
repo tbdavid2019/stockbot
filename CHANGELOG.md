@@ -2,6 +2,13 @@
 
 本專案遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/) 格式規範記錄各版本更新與功能演進。
 
+## [2026-12-21] - 修復 Dependabot semver 警示 #44
+
+### 🔒 安全修復 ([`package.json`](package.json), [`pnpm-lock.yaml`](pnpm-lock.yaml))
+- **pnpm overrides 新增 `semver@7: ^7.8.6`**：傳遞依賴 semver 7.8.5 升至修復版 7.8.6（Dependabot #44，medium），semver 6.3.1 未受影響、未更動。
+
+---
+
 ## [2026-12-20] - 讓第二排即時報價跑馬燈改由明確暫停/播放按鈕控制
 
 ### 🐛 修復 ([`app/globals.css`](app/globals.css), [`components/tradingview/market-quotes.tsx`](components/tradingview/market-quotes.tsx))

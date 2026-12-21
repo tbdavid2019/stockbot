@@ -79,7 +79,8 @@
       "postcss-selector-parser": "6.1.5",
       "katex": "0.18.2",
       "fflate": "0.7.5",
-      "glob": "14.0.6"
+      "glob": "14.0.6",
+      "semver@7": "^7.8.6"
     }
   },
   "packageManager": "pnpm@8.6.3"
