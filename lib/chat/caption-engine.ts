@@ -147,7 +147,7 @@ Language: reply in the same language the user used most recently. If Chinese, re
         name: 'stockbotModelProvider',
         baseURL: candidate.baseURL,
         apiKey: candidate.apiKey,
-        fetch: safeProviderFetch
+        ...(candidate.isByok ? { fetch: safeProviderFetch } : {})
       })
       const timeoutMs = isResearchSynthesis ? 8000 : 6000
       const result = await generateText({
@@ -443,7 +443,7 @@ ${context.transcript || 'none'}
         name: 'stockbotModelProvider',
         baseURL: candidate.baseURL,
         apiKey: candidate.apiKey,
-        fetch: safeProviderFetch
+        ...(candidate.isByok ? { fetch: safeProviderFetch } : {})
       })
       const result = await generateText({
         model: client.chatModel(candidate.model),

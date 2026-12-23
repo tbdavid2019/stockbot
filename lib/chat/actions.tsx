@@ -229,7 +229,8 @@ async function finishStockdataTool<T>(
   args: Record<string, unknown>,
   symbol: string,
   result: StockdataResult<T>,
-  card: React.ReactNode
+  card: React.ReactNode,
+  userApiKey?: string
 ) {
   const context = JSON.stringify({
     status: result.status,
@@ -237,7 +238,12 @@ async function finishStockdataTool<T>(
     warnings: result.warnings,
     data: result.data
   }).slice(0, 7000)
-  const caption = await generateCaption(symbol, [], toolName, aiState, context)
+  let caption = `以上是 ${symbol} 的 Stockdata 量化資料。`
+  try {
+    caption = await _generateCaption(symbol, [], toolName, aiState, context, userApiKey)
+  } catch (err) {
+    console.warn(`[${toolName}] caption generation failed:`, err)
+  }
   saveQuantToolResult(
     aiState,
     toolName,
@@ -429,7 +435,7 @@ async function submitUserMessage(content: string, userApiKey?: string) {
         name: 'stockbotModelProvider',
         baseURL: candidate.baseURL,
         apiKey: candidate.apiKey,
-        fetch: safeProviderFetch
+        ...(candidate.isByok ? { fetch: safeProviderFetch } : {})
       })
 
       const result = await streamUI({

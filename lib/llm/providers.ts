@@ -6,6 +6,7 @@ export interface ProviderCandidate {
   apiKey: string
   model: string
   toolModel: string
+  isByok?: boolean
 }
 
 export interface DecisionKeys {
@@ -92,7 +93,8 @@ export function getProviderCandidates(userKeyOrConfig?: unknown): ProviderCandid
             baseURL: 'https://api.groq.com/openai/v1',
             apiKey: trimmed,
             model: 'openai/gpt-oss-20b',
-            toolModel: 'openai/gpt-oss-20b'
+            toolModel: 'openai/gpt-oss-20b',
+            isByok: true
           })
         } else if (trimmed.startsWith('sk-')) {
           candidates.push({
@@ -100,7 +102,8 @@ export function getProviderCandidates(userKeyOrConfig?: unknown): ProviderCandid
             baseURL: 'https://api.openai.com/v1',
             apiKey: trimmed,
             model: 'gpt-4o-mini',
-            toolModel: 'gpt-4o-mini'
+            toolModel: 'gpt-4o-mini',
+            isByok: true
           })
         } else if (trimmed.startsWith('AIza')) {
           candidates.push({
@@ -108,7 +111,8 @@ export function getProviderCandidates(userKeyOrConfig?: unknown): ProviderCandid
             baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
             apiKey: trimmed,
             model: 'gemini-flash-latest',
-            toolModel: 'gemini-flash-latest'
+            toolModel: 'gemini-flash-latest',
+            isByok: true
           })
         }
       }
@@ -138,7 +142,8 @@ export function getProviderCandidates(userKeyOrConfig?: unknown): ProviderCandid
             baseURL,
             apiKey: k,
             model,
-            toolModel
+            toolModel,
+            isByok: true
           })
         }
       }
