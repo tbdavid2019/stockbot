@@ -172,11 +172,18 @@ export function SpinnerMessage() {
       aria-live="polite"
     >
       <div className="flex size-[22px] sm:size-[25px] shrink-0 select-none items-center justify-center overflow-hidden rounded-md mt-0.5">
-        <StockbotLogo className="size-[22px] sm:size-[25px]" />
+        <StockbotLogo className="size-[22px] sm:size-[25px] animate-pulse" />
       </div>
-      <div className="ml-2.5 sm:ml-4 h-[24px] flex flex-row items-center gap-2 flex-1 min-w-0 overflow-hidden px-0 sm:px-1">
-        {spinner}
-        <span className="text-xs text-muted-foreground">分析與檢索中...</span>
+      <div className="ml-2.5 sm:ml-4 flex-1 min-w-0 space-y-2.5 px-0 sm:px-1">
+        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          {spinner}
+          <span>正在即時檢索數據與 AI 分析中...</span>
+        </div>
+        <div className="max-w-xl space-y-2 rounded-xl border border-border/60 bg-card/70 p-3.5 shadow-2xs">
+          <div className="h-3 w-2/5 animate-pulse rounded bg-muted" />
+          <div className="h-3 w-4/5 animate-pulse rounded bg-muted/80" />
+          <div className="h-3 w-3/5 animate-pulse rounded bg-muted/60" />
+        </div>
       </div>
     </div>
   )

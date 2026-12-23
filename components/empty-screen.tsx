@@ -5,7 +5,7 @@ import { useLocalStorage } from '@/lib/hooks/use-local-storage'
 import { useActions, useUIState } from '@ai-sdk/rsc'
 import type { AI } from '@/lib/chat/actions'
 import { nanoid } from 'nanoid'
-import { UserMessage } from './stocks/message'
+import { UserMessage, SpinnerMessage } from './stocks/message'
 import { useUserApiKey } from '@/lib/hooks/use-user-api-key'
 import Link from 'next/link'
 
@@ -449,19 +449,30 @@ export function EmptyScreen({ wide = false }: { wide?: boolean }) {
   }, [currentExamples, visibleExamples, currentFeatured, promptLabels.length])
 
   const handlePromptClick = async (prompt: string) => {
+    const optimisticId = nanoid()
+    const pendingId = `pending-${nanoid()}`
     try {
       setMessages(currentMessages => [
         ...currentMessages,
         {
-          id: nanoid(),
+          id: optimisticId,
           display: <UserMessage>{prompt}</UserMessage>
+        },
+        {
+          id: pendingId,
+          display: <SpinnerMessage />
         }
       ])
 
       const responseMessage = await submitUserMessage(prompt, serializedConfig)
-      setMessages(currentMessages => [...currentMessages, responseMessage])
+      setMessages(currentMessages =>
+        currentMessages.map(m => (m.id === pendingId ? responseMessage : m))
+      )
     } catch (err) {
       console.error('Failed to submit message:', err)
+      setMessages(currentMessages =>
+        currentMessages.filter(m => m.id !== optimisticId && m.id !== pendingId)
+      )
     }
   }
 

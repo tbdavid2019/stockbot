@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useActions, useUIState } from '@ai-sdk/rsc'
-import { UserMessage } from './message'
+import { UserMessage, SpinnerMessage } from './message'
 import { nanoid } from 'nanoid'
 import type { AI } from '@/lib/chat/actions'
 import { useLocalStorage } from '@/lib/hooks/use-local-storage'
@@ -25,20 +25,32 @@ export function FollowupPrompts({ prompts }: FollowupPromptsProps) {
     const cleanText = normalizeFollowupText(promptText)
     if (!cleanText) return
 
-    // Optimistically add user message
+    const optimisticId = nanoid()
+    const pendingId = `pending-${nanoid()}`
+
+    // Optimistically add user message + instant thinking spinner
     setMessages(currentMessages => [
       ...currentMessages,
       {
-        id: nanoid(),
+        id: optimisticId,
         display: <UserMessage>{cleanText}</UserMessage>
+      },
+      {
+        id: pendingId,
+        display: <SpinnerMessage />
       }
     ])
 
     try {
       const responseMessage = await submitUserMessage(cleanText, serializedConfig)
-      setMessages(currentMessages => [...currentMessages, responseMessage])
+      setMessages(currentMessages =>
+        currentMessages.map(m => (m.id === pendingId ? responseMessage : m))
+      )
     } catch (err) {
       console.error('Failed to submit followup message:', err)
+      setMessages(currentMessages =>
+        currentMessages.filter(m => m.id !== optimisticId && m.id !== pendingId)
+      )
     }
   }
 

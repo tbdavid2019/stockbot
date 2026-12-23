@@ -7,7 +7,7 @@ import { Paperclip, FileText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { nanoid } from 'nanoid'
 
-import { UserMessage } from './stocks/message'
+import { UserMessage, SpinnerMessage } from './stocks/message'
 import { type AI } from '@/lib/chat/actions'
 import { Button } from '@/components/ui/button'
 import { IconArrowDown, IconClose } from '@/components/ui/icons'
@@ -166,23 +166,32 @@ export function PromptForm({
     setInput('')
     setAttachedDoc(null)
 
+    const pendingId = `pending-${nanoid()}`
     setMessages(currentMessages => [
       ...currentMessages,
       {
         id: optimisticId,
         display: <UserMessage>{userDisplayNode}</UserMessage>
+      },
+      {
+        id: pendingId,
+        display: <SpinnerMessage />
       }
     ])
 
     try {
       const responseMessage = await submitUserMessage(fullPromptPayload, serializedConfig)
-      setMessages(currentMessages => [...currentMessages, responseMessage])
+      setMessages(currentMessages =>
+        currentMessages.map(m => (m.id === pendingId ? responseMessage : m))
+      )
     } catch (err: unknown) {
       console.error('[PromptForm] submitUserMessage failed:', err)
       // Restore draft & attached document so the user never loses work on transient errors
       setInput(previousInput)
       setAttachedDoc(currentDoc)
-      setMessages(currentMessages => currentMessages.filter(m => m.id !== optimisticId))
+      setMessages(currentMessages =>
+        currentMessages.filter(m => m.id !== optimisticId && m.id !== pendingId)
+      )
       toast.error(
         lang === 'en'
           ? 'Request failed or timed out. Your message and attachment were restored.'
