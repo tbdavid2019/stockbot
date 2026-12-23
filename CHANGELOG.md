@@ -20,7 +20,11 @@
 - **擴充首頁隨機問題模板（揭露新版隱藏能力）**（[`components/empty-screen.tsx`](components/empty-screen.tsx), [`app/api/dynamic-prompts/route.ts`](app/api/dynamic-prompts/route.ts)）：將「台灣50 季線支撐回調排行（`ma-pullback`）」、「AI 三模型同步看漲排行（`tri-bullish`）」、完整 5 大時序基礎模型看漲排行（`TimesFM 3.0`、`Timestral`、`MOIRAI-2`、`Chronos-2`、`Kronos`）、「`regime-consensus` 共識排行」、「市場宏觀風險 Regime 與建議曝險」、「原油／黃金期貨、美元台幣與 00679B 跨資產查詢」、「台積電最新新聞與法說重點」及「16 位投資大師圓桌會議」均等納入中英文隨機提問卡片池。
 - **修復「+ 新對話」無法清除對話並改為預設自動清除 Session（手動保存制）**（[`components/header.tsx`](components/header.tsx), [`components/chat.tsx`](components/chat.tsx), [`lib/chat-history.tsx`](lib/chat-history.tsx)）：
   - 修復 `Header` 點擊「+ 新對話」時 `router.push('/')` 與 `window.location.href = '/'` 互搶導致無法清除畫面與對話狀態的 Bug；現在在首頁點擊「+ 新對話」會即時清空 `messages`、`aiState` 與輸入框並捲回頂部。
-  - 移除每次對話自動寫入 `localStorage` 的行為，對話預設皆為乾淨暫存 Session（重整或開新對話即自動清除）；於頂部導覽列新增「保存」按鈕，僅在使用者主動點擊保存時才寫入歷史紀錄。
+  - 移除每次對話自動寫入 `localStorage` 的行為，對話預設皆為乾淨暫存 Session（重整或開新對話即自動清除）；於頂部導覽列新增「保存對話」按鈕，僅在使用者主動點擊保存時才寫入歷史紀錄。
+- **ChatGPT / Gemini 風格極簡頂部導覽列、左側對話欄與可收合跑馬燈**（[`components/header.tsx`](components/header.tsx), [`components/footer.tsx`](components/footer.tsx), [`components/tradingview/ticker-tape.tsx`](components/tradingview/ticker-tape.tsx)）：
+  - 頂部 Header 瘦身至 `44px–48px`：最左側改為標準 `PanelLeft` 圖示開啟左側對話歷史欄（移除原本肥大的 `歷史紀錄` 膠囊），右側僅保留「保存對話」（對話進行時）與「隱藏／顯示跑馬燈」開關。
+  - 雙排跑馬燈支援一鍵隱藏與叫出（持久化於 `localStorage`），隱藏後立即釋放約 `116px` 垂直閱讀空間。
+  - 將原本擠在頂部的低頻設定與宣告（`僅供參考 · oli-™股靈精怪`、`紅漲/綠漲`、`繁中/EN`、`寬版/窄版`、深淺色主題切換）整合搬移至原本空曠的底部 Footer。
 
 ---
 

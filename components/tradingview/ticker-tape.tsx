@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
 import { MarketQuotes } from '@/components/tradingview/market-quotes'
+import { TICKER_TOGGLE_EVENT } from '@/components/header'
 
 const INDEX_SYMBOLS = [
   { proName: 'FOREXCOM:SPXUSD', title: 'S&P 500' },
@@ -14,8 +15,37 @@ export function TickerTape() {
   const tradingViewContainer = useRef<HTMLDivElement>(null)
   const { resolvedTheme } = useTheme()
   const [widgetReady, setWidgetReady] = useState(false)
+  const [showTicker, setShowTicker] = useState(true)
 
   useEffect(() => {
+    const syncVisibility = () => {
+      try {
+        const raw = localStorage.getItem('stockbot_show_ticker')
+        setShowTicker(raw !== 'false')
+      } catch {
+        setShowTicker(true)
+      }
+    }
+
+    syncVisibility()
+    const onCustomToggle = (e: Event) => {
+      const detail = (e as CustomEvent<{ show?: boolean }>).detail
+      if (typeof detail?.show === 'boolean') {
+        setShowTicker(detail.show)
+      } else {
+        syncVisibility()
+      }
+    }
+    window.addEventListener(TICKER_TOGGLE_EVENT, onCustomToggle)
+    window.addEventListener('storage', syncVisibility)
+    return () => {
+      window.removeEventListener(TICKER_TOGGLE_EVENT, onCustomToggle)
+      window.removeEventListener('storage', syncVisibility)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!showTicker) return
     const currentContainer = tradingViewContainer.current
     if (!currentContainer) return
 
@@ -51,7 +81,11 @@ export function TickerTape() {
       window.clearInterval(readyTimer)
       currentContainer.innerHTML = ''
     }
-  }, [resolvedTheme])
+  }, [resolvedTheme, showTicker])
+
+  if (!showTicker) {
+    return null
+  }
 
   return (
     <div className="sticky top-0 z-40 w-full min-w-0 max-w-full overflow-hidden border-b border-border bg-background/95 shadow-sm backdrop-blur-xl">
