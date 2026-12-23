@@ -2,7 +2,7 @@ import 'server-only'
 
 import { fetchQuantMarketSnapshot } from '@/lib/quant/market-data'
 import { fetchGlobalMacroDashboard } from '@/lib/quant/investing-macro'
-import { fetchPredictionRanking } from '@/lib/stockdata/adapters'
+import { fetchLatestPredictions } from '@/lib/stockdata/adapters'
 
 function latestFactNumber(
   facts: Array<{ key: string; frequency: string; date: string; value: number }> | undefined,
@@ -146,7 +146,7 @@ export async function fetchWidgetMacroContext(
   const [macro, topPicks] = await Promise.all([
     withTimeout(fetchGlobalMacroDashboard(), 3000, null),
     kind === 'trending' || kind === 'screener'
-      ? withTimeout(fetchPredictionRanking('latest', { limit: 6 }), 2500, null)
+      ? withTimeout(fetchLatestPredictions({ limit: 6 }), 2500, null)
       : Promise.resolve(null)
   ])
 
