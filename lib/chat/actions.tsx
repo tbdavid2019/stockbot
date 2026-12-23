@@ -568,12 +568,60 @@ async function submitUserMessage(content: string, userApiKey?: string) {
         fetch: failoverFetch
       })
 
+      let streamToolsRef: Record<string, { description?: string; inputSchema?: any }> = {}
+      const runStreamUI: typeof streamUI = (opts) => {
+        streamToolsRef = (opts.tools || {}) as Record<
+          string,
+          { description?: string; inputSchema?: any }
+        >
+        return streamUI(opts)
+      }
+
       const baseModel = client.chatModel(candidate.toolModel)
       const safeModel = new Proxy(baseModel, {
         get(target, prop, receiver) {
           if (prop === 'doStream') {
             return async (options: any) => {
-              const streamResult = await target.doStream(options)
+              // Workaround for @ai-sdk/rsc@2.0.336 + ai@6.0.336 bug:
+              // streamUI spreads `...prepareToolsAndToolChoice(...)` without `await`,
+              // silently dropping both `tools` and `toolChoice` (causing Groq/LLM
+              // "Tool choice is none, but model called a tool").
+              let patchedOptions = options
+              if (
+                (!options?.tools || (Array.isArray(options.tools) && options.tools.length === 0)) &&
+                Object.keys(streamToolsRef).length > 0
+              ) {
+                const builtTools = Object.entries(streamToolsRef).map(([name, toolDef]) => {
+                  let cleanSchema: Record<string, unknown> = { type: 'object', properties: {} }
+                  try {
+                    const rawSchema =
+                      toolDef?.inputSchema && typeof (z as any).toJSONSchema === 'function'
+                        ? (z as any).toJSONSchema(toolDef.inputSchema, { unrepresentable: 'any' })
+                        : cleanSchema
+                    if (rawSchema && typeof rawSchema === 'object') {
+                      const { $schema: _ignored, ...rest } = rawSchema as Record<string, unknown>
+                      cleanSchema = rest
+                    }
+                  } catch (schemaErr) {
+                    console.warn(`[StreamUI SafeModel] Schema conversion failed for ${name}:`, schemaErr)
+                  }
+                  return {
+                    type: 'function' as const,
+                    name,
+                    description: toolDef?.description,
+                    inputSchema: cleanSchema
+                  }
+                })
+                patchedOptions = {
+                  ...options,
+                  tools: builtTools,
+                  toolChoice: deterministicTool
+                    ? { type: 'tool' as const, toolName: deterministicTool }
+                    : { type: 'auto' as const }
+                }
+              }
+
+              const streamResult = await target.doStream(patchedOptions)
               const safeStream = streamResult.stream.pipeThrough(
                 new TransformStream({
                   transform(chunk: any, controller) {
@@ -616,7 +664,7 @@ async function submitUserMessage(content: string, userApiKey?: string) {
         }
       })
 
-      const result = await streamUI({
+      const result = await runStreamUI({
         model: safeModel as any,
         initial: <SpinnerMessage />,
         maxRetries: 0,
