@@ -2525,7 +2525,7 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 asOfDate: data.asOfDate,
                 sentiment: data.sentimentSummary,
                 topEvents: data.economicEvents
-                  .slice(0, 5)
+                  .slice(0, 10)
                   .map(
                     e =>
                       `${e.time} [${e.country}] ${e.event} (Act: ${e.actual || '-'}, Cons: ${e.forecast || '-'}, Prev: ${e.previous || '-'})`

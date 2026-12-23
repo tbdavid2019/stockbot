@@ -42,7 +42,34 @@ export async function generateCaptionWithProvider(
     'answerFinancialMetric',
     'showStockCompanyProfile'
   ])
+  const macroTools = new Set([
+    'showEconomicCalendar',
+    'showMacroFactorRegime',
+    'showMacroRiskRegime',
+    'showStockdataMacroDataset',
+    'showPolymarketSentiment',
+    'showMarketOverview',
+    'showMarketHeatmap',
+    'showETFHeatmap',
+    'showTransmissionChain'
+  ])
+  const rankingOrListTools = new Set([
+    'showStockPredictions',
+    'showStockScreener',
+    'showTrendingStocks',
+    'showMarketInstitutionalLeaderboard',
+    'showStockdataRankings',
+    'showStockdataList',
+    'showStockdataSectorRotation',
+    'showEarningsCalls',
+    'showCompanyNetwork',
+    'showGovProcurement'
+  ])
+
   const isResearchSynthesis = researchTools.has(toolName)
+  const isMacroTool = macroTools.has(toolName)
+  const isRankingOrListTool = rankingOrListTools.has(toolName)
+
   const latestUserQuestion = [...(aiState.get().messages || [])]
     .reverse()
     .find(
@@ -69,33 +96,56 @@ Rules:
 - Keep the main answer focused and useful. Return the answer only; a separate follow-up pass handles next questions.
 `
 
+  const macroSystemMessage = `\
+You are a senior Global Macro & Cross-Asset Strategist summarizing live macro data already rendered in a card ABOVE your message.
+
+### Strict Rules
+- **Card Position**: The macro dashboard / economic calendar card is rendered ABOVE your text. Always say "如上方所示" or "以上是"; NEVER say "以下是" or "如下所示".
+- **Stay 100% On-Topic**: This is a macro / cross-asset / economic-calendar view, NOT a single-stock K-line chart.
+  - NEVER treat internal identifiers like "GLOBAL-MACRO", "US-FDDK-REGIME", or "GLOBAL-MACRO-REGIME" as a stock ticker or company.
+  - NEVER invent stock technical analysis (moving averages, support/resistance, candlestick curves), company profit margins, supply chains, or peer valuations.
+- **Ground Every Claim in the Supplied Data**: Directly answer the user's question using ONLY the actual events, yields, futures, commodities, or regime indicators in 【最新即時數據】 below.
+  - Name the actual upcoming or released economic indicators (e.g., Core PCE, Durable Goods Orders, Building Permits, GDP, CPI, NFP) and their actual / forecast / previous figures if present.
+  - Briefly explain what matters for bond yields, equities, or risk appetite without fabricating missing numbers.
+- **Concise & Complete**: Write 3 short, clear bullet points (about 150–300 words total). Finish every sentence cleanly.
+- **Language**: Reply in the same language as the user's latest question (Traditional Chinese if Chinese). Return only the answer body without follow-up markers.
+
+${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
+`
+
+  const rankingSystemMessage = `\
+You are a senior Quantitative Equity Strategist summarizing a live ranking, list, schedule, or institutional dataset card already rendered ABOVE your message.
+
+### Strict Rules
+- **Card Position**: The data card is rendered ABOVE your text. Always say "如上方所示" or "以上是"; NEVER say "以下是" or "如下所示".
+- **Stay 100% On-Topic**: Summarize ONLY the actual items, rankings, model consensus, conference dates, corporate network, or procurement records provided in 【最新即時數據】 below.
+  - NEVER apply a single-stock technical moving-average template to a multi-stock ranking or list.
+  - NEVER fabricate numbers, tickers, dates, or warnings that are not in the supplied data. If a field is unavailable or empty, state that plainly.
+- **Concise & Complete**: Write 3 short, clear bullet points (about 150–300 words total) answering the user's question directly. Finish every sentence cleanly.
+- **Language**: Reply in the same language as the user's latest question (Traditional Chinese if Chinese). Return only the answer body without follow-up markers.
+
+${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
+`
+
+  const singleStockSystemMessage = `\
+You are a senior Equity Analyst & Market Strategist providing concise, grounded commentary for the card rendered ABOVE your message.
+
+### Strict Rules
+- **Card Position**: All charts, quotes, and analysis cards for「${stockString}」are rendered ABOVE your text. Always say "如上方所示" or "以上是"; NEVER say "以下是" or "如下所示". Never apologize for being unable to load a chart.
+- **Evidence First**: Directly answer the user's latest question using 【最新即時數據】 when provided. Do not invent exact prices, margins, or dates that are not in the supplied data.
+- **Concise & Complete**: Focus on 3 high-signal points relevant to what the user asked (about 180–320 words total) — e.g., key takeaway from the card, core fundamental/technical context, and main catalyst or risk. Finish every sentence cleanly.
+- **Language**: Reply in the same language as the user's latest question (Traditional Chinese if Chinese). Return only the answer body without follow-up markers.
+
+${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
+`
+
   const captionSystemMessage = isResearchSynthesis
     ? researchSystemMessage
-    : `\
-You are an elite Wall Street Managing Director, Senior Technical Market Strategist, and Global Investment Intelligence Mentor.
-
-### 🖼️ UI 介面與卡片情境 (MANDATORY CONTEXT)
-- **使用者畫面上方 (ABOVE) 已經成功即時渲染了「${stockString}」的互動圖表與卡片。**
-- **嚴禁道歉！嚴禁回答「抱歉，我無法直接載入...」、「無法取得走勢圖」或「無法提供資料」！圖表已完整呈現在使用者眼前！**
-- 你的任務：為上方已呈現的圖表與數據，提供權威、精準、條理清晰的機構級專業解說。
-
-### 📐 介面卡片相對位置鐵律 (CARD POSITIONING DIRECTIVE)
-- 所有圖表、走勢圖、分析報告在 UI 介面上皆一律渲染於此文字訊息的「上方 (ABOVE)」。
-- **嚴禁使用「以下是...」或「如下所示...」！**
-- **一律使用「以上是...」、「如上方所示...」、「如上圖所示...」**。
-
-### 💼 深度研調剖析架構 (INSTITUTIONAL ANALYSIS FRAMEWORK)
-請針對「${stockString}」深入剖析：
-1. 📈 **技術面走勢與關鍵結構**：短中長期均線趨勢、近期支撐與壓力區間、成交量能動態。
-2. 🏢 **產業核心競爭優勢與成長動能**：主力產品週期、獲利能力（毛利率/營利率）、市場競爭地位。
-3. ⛓️ **供應鏈概念股與同業連動**：上下游供應鏈族群與同業估值比較。
-4. 🏦 **總體經濟與降息美債影響**：聯準會利率政策、美債 10 年期殖利率波動對本益比與資金面的影響。
-5. 📰 **法人籌碼與重大事件**：法人外資動態、法說會指引、重大催化劑與潛在風險。
-
-${contextData ? `\n【最新即時檢索數據與情報】：\n${contextData}\n` : ''}
-
-Language: reply in the same language the user used most recently. If Chinese, reply in Traditional Chinese (繁體中文). If English, reply in English. Return only the answer body. A separate server-side follow-up pass appends suggestions.
-`
+    : isMacroTool
+      ? macroSystemMessage
+      : isRankingOrListTool
+        ? rankingSystemMessage
+        : singleStockSystemMessage
 
   const rawMessages = aiState.get().messages || []
   const followupContext = buildFollowupContext(rawMessages, {
@@ -119,23 +169,29 @@ Language: reply in the same language the user used most recently. If Chinese, re
           content: `使用者原始問題：${latestUserQuestion || symbol}\n\n最近對話與工具紀錄：\n${followupContext.transcript || '無'}\n\n檢索查詢：${symbol}\n\n可用即時來源：\n${contextData || '沒有取得可用來源'}\n\n請只回答原始問題，不要輸出續問標記。`
         }
       ]
-    : [
-        {
-          role: 'system',
-          content: captionSystemMessage
-        },
-        {
-          role: 'user',
-          content: `最近對話與工具紀錄：\n${followupContext.transcript || '無'}`
-        },
-        {
-          role: 'user',
-          content: `請依據上述對話脈絡與最新即時情報，針對「${symbol}」提供深入且可核實的解說。只輸出回答正文，不要輸出續問標記。`
-        }
-      ]
+    : isMacroTool || isRankingOrListTool
+      ? [
+          {
+            role: 'system',
+            content: captionSystemMessage
+          },
+          {
+            role: 'user',
+            content: `使用者問題：${latestUserQuestion || symbol}\n\n請直接依據上方【最新即時數據】回答使用者的問題，重點精簡完整，切勿捏造未出現的數據或套用個股技術分析模板。只輸出回答正文，不要輸出續問標記。`
+          }
+        ]
+      : [
+          {
+            role: 'system',
+            content: captionSystemMessage
+          },
+          {
+            role: 'user',
+            content: `使用者問題：${latestUserQuestion || symbol}\n\n最近對話脈絡：\n${followupContext.transcript || '無'}\n\n請依據上方數據與對話脈絡，針對「${stockString}」提供精簡且可核實的解說。只輸出回答正文，不要輸出續問標記。`
+          }
+        ]
 
-  // 普通卡片與研究綜合均支援 2~3 個候選提供商容錯，並提供足夠超時（6~8 秒）
-  // 以容納具備 Reasoning / 深度思考機制的現代模型（如 group/talk）
+  // 支援 2~3 個候選提供商容錯，並提供足夠超時與輸出 Token 預算（涵蓋 Reasoning 模型內部思考 Token，避免句中截斷）
   const candidates = getProviderCandidates(userApiKey).slice(
     0,
     isResearchSynthesis ? 3 : 2
@@ -149,13 +205,13 @@ Language: reply in the same language the user used most recently. If Chinese, re
         apiKey: candidate.apiKey,
         ...(candidate.isByok ? { fetch: safeProviderFetch } : {})
       })
-      const timeoutMs = isResearchSynthesis ? 8000 : 6000
+      const timeoutMs = isResearchSynthesis ? 14000 : 12000
       const result = await generateText({
         model: client.chatModel(candidate.model),
         abortSignal: AbortSignal.timeout(timeoutMs),
-        maxOutputTokens: isResearchSynthesis ? 700 : 500,
+        maxOutputTokens: isResearchSynthesis ? 1600 : 1400,
         maxRetries: 0,
-        temperature: isResearchSynthesis ? 0.2 : undefined,
+        temperature: isResearchSynthesis ? 0.2 : 0.3,
         messages: messagesToModel
       })
 
@@ -263,6 +319,36 @@ function getSmartFallbackCaption(
   question?: string,
   contextData?: string
 ): string {
+  if (toolName === 'showEconomicCalendar' && contextData) {
+    try {
+      const parsed = JSON.parse(contextData) as {
+        asOfDate?: string
+        topEvents?: string[]
+        yields?: string[]
+        futures?: string[]
+        commodities?: string[]
+      }
+      const events = Array.isArray(parsed.topEvents) ? parsed.topEvents.slice(0, 6) : []
+      const yields = Array.isArray(parsed.yields) ? parsed.yields.slice(0, 4) : []
+      const futures = Array.isArray(parsed.futures) ? parsed.futures.slice(0, 4) : []
+      const parts: string[] = [
+        `如上方卡片所示，已為您整理全球重大總經日曆與跨資產即時風向${parsed.asOfDate ? `（截至 ${parsed.asOfDate}）` : ''}：`
+      ]
+      if (events.length > 0) {
+        parts.push(`**重點總經事件**\n${events.map(e => `- ${e}`).join('\n')}`)
+      }
+      if (yields.length > 0) {
+        parts.push(`**美債殖利率參考**：${yields.join('｜')}`)
+      }
+      if (futures.length > 0) {
+        parts.push(`**指數期貨動向**：${futures.join('｜')}`)
+      }
+      if (parts.length > 1) return parts.join('\n\n')
+    } catch {
+      // Fall through to generic fallback
+    }
+  }
+
   if (toolName === 'showStockNews' && contextData) {
     return `如上方卡片所示，${symbol} 最新重大動態與財報情報已為您即時彙整：\n\n${contextData}\n\n若需進一步剖析各項消息對營運體質或估值的影響，可點擊下方快捷追問。`
   }
@@ -450,10 +536,11 @@ export async function generateContextualFollowups(
 You generate only actionable follow-up questions for a live financial research chat.
 Return ONLY a JSON array of 2 to 4 strings. No markdown, explanation, invitation, or code fence.
 Each string must be a complete question in ${context.language === 'zh-TW' ? 'Traditional Chinese' : 'English'}.
-Continue the user's current topic. Use the actual symbol/company from context. Ask about a concrete next fact, comparison, period, metric, event, or missing evidence.
+Continue the user's current topic. Use the actual symbol/company or macro topic from context. NEVER treat internal tool IDs like "GLOBAL-MACRO", "US-FDDK-REGIME", "EARNINGS-CALLS", or "GOV-PROCUREMENT" as a company name or stock ticker.
+Ask about a concrete next fact, comparison, period, metric, macro impact, event, or missing evidence.
 Do not repeat the current question, recent questions, or previous suggestions. Do not invent a company, ticker, price, date, or financial value.
 
-Current symbol/company: ${context.company || context.symbol}
+Current topic/symbol: ${context.company || context.symbol}
 Tool intent: ${context.toolName}
 Current question: ${context.question}
 Current result/evidence: ${context.resultContext || 'none'}
@@ -461,7 +548,7 @@ Recent conversation and tool records:
 ${context.transcript || 'none'}
 `
 
-  for (const candidate of getProviderCandidates(userApiKey).slice(0, 1)) {
+  for (const candidate of getProviderCandidates(userApiKey).slice(0, 2)) {
     try {
       const client = createOpenAICompatible({
         name: 'stockbotModelProvider',
@@ -471,8 +558,8 @@ ${context.transcript || 'none'}
       })
       const result = await generateText({
         model: client.chatModel(candidate.model),
-        abortSignal: AbortSignal.timeout(2500),
-        maxOutputTokens: 260,
+        abortSignal: AbortSignal.timeout(5000),
+        maxOutputTokens: 600,
         maxRetries: 0,
         temperature: 0.35,
         messages: [{ role: 'system', content: instruction }]

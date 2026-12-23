@@ -29,6 +29,10 @@
   - 修復 `fetchGlobalMacroDashboard()`：並行抓取 `www.investing.com/` 與 `www.investing.com/economic-calendar/`（超時調升至 `12000ms`），並升級 `parseEconomicEvents` 直接解析新版經濟日曆表格（實測單次即萃取出 71 筆當日事件含時間、國別、公布值／預期值／前值），搭配 **Singleflight 併發合併＋5 分鐘 TTL 快取＋Stale-While-Revalidate 救援** 防止驚群效應。
 - **移除已失效之 `clef.create360.ai` 與 `clef.aiurl.tw` 預設端點**（[`lib/clef.ts`](lib/clef.ts), [`.env.example`](.env.example)）：取消硬編碼的已下線自架 Clef 預設網址，僅在明確設定環境變數時才啟用，避免每次請求白撞無效 DNS 節點，直接走現役 `api.typesafe.ai` 或 OpenAI Decisions 備援。
 - **補齊 0ms 即時載入轉圈圈與骨架過場動畫**（[`components/stocks/message.tsx`](components/stocks/message.tsx), [`components/prompt-form.tsx`](components/prompt-form.tsx), [`components/empty-screen.tsx`](components/empty-screen.tsx), [`components/stocks/followup-prompts.tsx`](components/stocks/followup-prompts.tsx), [`components/chat-panel.tsx`](components/chat-panel.tsx)）：升級 `SpinnerMessage` 為帶旋轉圖示＋呼吸骨架卡的現代 AI 思考狀態，並於全部 4 個提問入口（主輸入框、首頁卡片、接著問連結、跑馬燈點擊）送出瞬間即刻顯示，徹底消除等待回傳期間畫面一片空白的問題。
+- **修復總經日曆／排行等非個股卡片 AI 解說文不對題與句中截斷，並修正 `GLOBAL-MACRO` 續問誤當個股**（[`lib/chat/caption-engine.ts`](lib/chat/caption-engine.ts), [`lib/chat/followup-context.ts`](lib/chat/followup-context.ts), [`lib/chat/actions.tsx`](lib/chat/actions.tsx)）：
+  - 將 `generateCaptionWithProvider` 系統提示詞依工具類型拆分為 `research`、`macro`（總經日曆／跨資產／風險 Regime）、`ranking/list`（多模型排行／法說會／標案／關係圖譜）與 `singleStock` 四套專用模板，徹底杜絕總經卡片被套用單一個股技術面均線模板並將內部代號 `GLOBAL-MACRO` 當成股票名稱的幻覺。
+  - 針對具內部思考 Token 的推理模型調高 `maxOutputTokens`（`1400`–`1600`）與超時（`12s`–`14s`），徹底解決解說在 `1️⃣ 技術` 等處句中截斷的問題，並補齊 `showEconomicCalendar` 專屬降級摘要。
+  - 升級 `contextDerivedFallback` 與 `generateContextualFollowups`：辨識 `GLOBAL-MACRO` 等非個股內部代號，為總經日曆與宏觀查詢提供切題的總經續問，並開啟 2 組模型容錯。
 
 ---
 

@@ -134,10 +134,26 @@ function financialFocus(question: string): string {
   )
 }
 
+const NON_STOCK_PSEUDO_SYMBOLS = new Set([
+  'GLOBAL-MACRO',
+  'GLOBAL-MACRO-REGIME',
+  'US-FDDK-REGIME',
+  'EARNINGS-CALLS',
+  'COMPANY-NETWORK',
+  'GOV-PROCUREMENT',
+  '全球市場總覽',
+  '全球股市熱力圖',
+  '全球 ETF 熱力圖',
+  '今日熱門股排行榜',
+  '全球精選股票',
+  '全市場',
+  '目前主題'
+])
+
 export function contextDerivedFallback(context: FollowupContext): string[] {
-  const hasSpecificSubject = Boolean(
-    context.symbol && context.symbol !== '目前主題'
-  )
+  const isPseudoSymbol =
+    !context.symbol || NON_STOCK_PSEUDO_SYMBOLS.has(context.symbol.trim())
+  const hasSpecificSubject = !isPseudoSymbol
   const subject =
     context.company && context.company !== context.symbol
       ? `${context.company}（${context.symbol}）`
@@ -148,27 +164,80 @@ export function contextDerivedFallback(context: FollowupContext): string[] {
           : 'the current subject'
   const q = context.question || ''
   const focus = financialFocus(q)
+  const isEconomicCalendar =
+    context.toolName === 'showEconomicCalendar' ||
+    /EconomicCalendar|總經數據|總經日曆|經濟數據|經濟日曆/i.test(
+      `${context.toolName} ${q}`
+    )
   const isMetric =
     /metric|financial|財務|ebitda|ebit|eps|營收|毛利|現金流|估值|yoy|qoq/i.test(
       `${context.toolName} ${q}`
     )
-  const isPrediction = /Prediction|prediction|LSTM|TimesFM|Xuantie|共振|預測|玄鐵/i.test(`${context.toolName} ${q}`)
+  const isPrediction =
+    /Prediction|prediction|LSTM|TimesFM|Timestral|Moirai|Chronos|Kronos|ma-pullback|tri-bullish|regime-consensus|共振|預測|季線支撐/i.test(
+      `${context.toolName} ${q}`
+    )
   const isBroker = /Broker|broker|分點|券商/i.test(`${context.toolName} ${q}`)
-  const isMacro = /Macro|macro|Regime|FedWatch|Polymarket|曝險|宏觀|利率/i.test(`${context.toolName} ${q}`)
+  const isMacro =
+    isEconomicCalendar ||
+    /Macro|macro|Regime|FedWatch|Polymarket|MarketOverview|Heatmap|曝險|宏觀|總經|利率|PCE|CPI|非農|聯準會|美債/i.test(
+      `${context.toolName} ${q}`
+    )
+
+  if (isEconomicCalendar) {
+    const candidates =
+      context.language === 'zh-TW'
+        ? [
+            '解讀今晚美國重要總經數據對美債殖利率與美股科技股的影響',
+            '查詢 Stockdata 目前的宏觀風險 Regime 與建議投資組合曝險',
+            '查看 Polymarket 市場對聯準會下次利率決策的最新押注機率',
+            '查詢原油期貨 CL=F 與黃金期貨 GC=F 的即時報價走勢'
+          ]
+        : [
+            'Explain how tonight’s key US macro releases could impact Treasury yields and tech stocks',
+            'Check the current Stockdata macro risk regime and recommended portfolio exposure',
+            'Check Polymarket crowd odds for the next Federal Reserve rate decision',
+            'Check live quotes and trends for Crude Oil (CL=F) and Gold (GC=F) futures'
+          ]
+    return normalizeFollowups(candidates, context)
+  }
+
   if (isPrediction || isBroker || isMacro) {
-    const candidates = context.language === 'zh-TW'
-      ? [
-          isPrediction ? `比較 ${subject} 的模型訊號與最新價格或均線資料，標出仍需核實的欄位` : '',
-          isBroker ? `核對 ${subject} 券商分點資料的觀察期間、買賣單位與資料截至時間` : '',
-          isMacro ? `比較目前 ${subject} 的宏觀 Regime、曝險輸出與可核實的市場事件` : '',
-          `列出 ${subject} 目前資料仍無法支持的結論與下一個可查證問題`
-        ]
-      : [
-          isPrediction ? `Compare ${subject}'s model signal with current price or moving-average fields and flag unverified values` : '',
-          isBroker ? `Verify ${subject}'s broker-branch observation window, units, and as-of timestamp` : '',
-          isMacro ? `Compare ${subject}'s macro regime and exposure output with verifiable market events` : '',
-          `List the conclusions that remain unsupported and the next verifiable question for ${subject}`
-        ]
+    const label = hasSpecificSubject
+      ? subject
+      : context.language === 'zh-TW'
+        ? '目前市場'
+        : 'the current market'
+    const candidates =
+      context.language === 'zh-TW'
+        ? [
+            isPrediction
+              ? `比較 ${label} 的模型訊號與最新價格或均線資料，標出仍需核實的欄位`
+              : '',
+            isBroker
+              ? `核對 ${label} 券商分點資料的觀察期間、買賣單位與資料截至時間`
+              : '',
+            isMacro
+              ? `比較目前宏觀風險 Regime、美債殖利率與近期重大總經事件的連動影響`
+              : '',
+            isMacro
+              ? '查詢 Stockdata 三模型同步看漲（tri-bullish）與季線支撐回調排行'
+              : `列出 ${label} 目前資料仍無法支持的結論與下一個可查證問題`
+          ]
+        : [
+            isPrediction
+              ? `Compare ${label}'s model signal with current price or moving-average fields and flag unverified values`
+              : '',
+            isBroker
+              ? `Verify ${label}'s broker-branch observation window, units, and as-of timestamp`
+              : '',
+            isMacro
+              ? `Compare the current macro regime, Treasury yields, and upcoming economic catalysts`
+              : '',
+            isMacro
+              ? 'Check Stockdata tri-bullish consensus and ma-pullback rankings'
+              : `List the conclusions that remain unsupported and the next verifiable question for ${label}`
+          ]
     return normalizeFollowups(candidates.filter(Boolean), context)
   }
   const candidates =
