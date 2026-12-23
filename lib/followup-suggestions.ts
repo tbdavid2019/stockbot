@@ -58,6 +58,8 @@ export function isActionableFollowup(
   if (text.length < 8 || text.length > 180) return false
   if (
     text.startsWith('#') ||
+    /^[\[{]/.test(text) ||
+    /",\s*"/.test(text) ||
     /^(?:suggestions?|續問(?:建議)?|建議)/i.test(text) ||
     INVITATION_PATTERNS.some(p => p.test(text))
   ) {

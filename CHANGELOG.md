@@ -33,6 +33,8 @@
   - 將 `generateCaptionWithProvider` 系統提示詞依工具類型拆分為 `research`、`macro`（總經日曆／跨資產／風險 Regime）、`ranking/list`（多模型排行／法說會／標案／關係圖譜）與 `singleStock` 四套專用模板，徹底杜絕總經卡片被套用單一個股技術面均線模板並將內部代號 `GLOBAL-MACRO` 當成股票名稱的幻覺。
   - 針對具內部思考 Token 的推理模型調高 `maxOutputTokens`（`1400`–`1600`）與超時（`12s`–`14s`），徹底解決解說在 `1️⃣ 技術` 等處句中截斷的問題，並補齊 `showEconomicCalendar` 專屬降級摘要。
   - 升級 `contextDerivedFallback` 與 `generateContextualFollowups`：辨識 `GLOBAL-MACRO` 等非個股內部代號，為總經日曆與宏觀查詢提供切題的總經續問，並開啟 2 組模型容錯。
+  - 修補截斷 JSON 陣列外洩至「接著問」單顆按鈕的問題（`parseFollowupResponse` 自動萃取已完整閉合的問句，`isActionableFollowup` 拒收 `[` / `{` JSON 殘片），並於多輪總經／排行提問注入最近對話脈絡，確保同一 Session 追問能沿用前輪數值（commit 後於 `bot.david888.com` 實測驗證）。
+- **補齊 [`README.md`](README.md) 與新版實機截圖**：同步更新為現役 `2md.david888.com`、5 大時序模型、`ma-pullback`、Antigravity 左側欄與底部控制列架構，並嵌入 [`docs/screenshots/`](docs/screenshots/) 最新線上實機截圖。
 
 ---
 

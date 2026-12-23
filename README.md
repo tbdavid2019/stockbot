@@ -22,6 +22,12 @@
 [股票機器人演示](https://github.com/user-attachments/assets/a50fa266-5ae9-4869-a37f-599d7db790d9)
 > 股票機器人演示提供相關、即時和互動式的股票圖表和界面，現已支援台灣股票市場！
 
+## 📸 系統介面實機截圖 (Live Workspace Showcase)
+
+> 🌐 **線上體驗**：[https://bot.david888.com](https://bot.david888.com) — 無頂部導覽橫列、Antigravity 風格常駐可收合左側欄（自動保存「最近對話」＋放大鏡搜尋）、首頁全功能隨機提問卡片池、雙層即時行情跑馬燈（含 `@number-flow/react` 滾動數字）與共用底部控制列。
+
+![888 StockBot 主工作區與左側欄實機截圖](docs/screenshots/home_workspace.png)
+
 [![使用 Vercel 部署](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftbdavid2019%2Fstockbot&env=GROQ_API_KEY&envDescription=Get%20a%20Groq%20API%20Key&envLink=https%3A%2F%2Fconsole.groq.com%2Fkeys&project-name=stockbot-clone&repository-name=stockbot-clone&demo-title=StockBot&demo-description=Build%20a%20lightning-fast%20AI%20chatbot%20powered%20by%20Groq%20and%20Vercel%20AI%20SDK%20that%20responds%20with%20live%20stock%20charts%2C%20financials%2C%20news%2C%20and%20screeners.&demo-url=https%3A%2F%2Fgroq-stockbot.vercel.app%2F&demo-image=https%3A%2F%2Fi.imgur.com%2FjJfm8mm.png)
 
 ## 概述
@@ -33,13 +39,13 @@
 
 ## 功能特點
 
-- 📈 **Stockdata 外部量化 Provider**：透過 server-only REST adapters 接入 LSTM、TimesFM、玄鐵、策略共振、券商分點、全市場法人排行、公司簡介/新聞、宏觀 Regime、FedWatch、財報/經濟日曆、商品與 Polymarket 情緒；結果保留來源、時間戳、stale/partial 狀態，並以 `STOCKDATA_ENABLED` 與 domain flags 控制。REST 是正式執行路徑，MCP/WebMCP 僅作診斷。
-- 🌍 **全球官方證券清冊 Registry**：每日以台北自然日快取 TWSE/TPEx、NASDAQ Trader、NYSE/AMEX/ARCA/BATS/IEX、HKEX、JPX、SSE、SZSE 與 Euronext 官方清冊；公司名稱解析先查本地 registry，再進公司簡介或其他金融工具。LSE 預設從官方公開頁面 API 取得每週 XLSX 清單；`GLOBAL_LSE_SOURCE_URL` 僅作額外的官方／授權 CSV 來源。
+- 📈 **Stockdata 外部量化 Provider**：透過 server-only REST adapters 接入 **季線支撐回調（`ma-pullback`）**、**5 大時序基礎模型（`TimesFM 3.0` / `Timestral` / `MOIRAI-2` / `Chronos-2` / `Kronos`）**、**三模型同步看漲（`tri-bullish`）／`regime-consensus`**、**K 線形態（61 種 TA-Lib + 長上影爆量 Top-Wick）**、券商分點、全市場法人排行、公司簡介/新聞、宏觀 Regime、FedWatch、財報/經濟日曆、商品與 Polymarket 情緒；結果保留來源、時間戳、stale/partial 狀態，並以 `STOCKDATA_ENABLED` 與 domain flags 控制。REST 是正式執行路徑，MCP/WebMCP 僅作診斷。
+- 🌍 **全球官方證券清冊 Registry 與 AnswerBook 跨資產目錄**：每日以台北自然日快取 TWSE/TPEx、NASDAQ Trader、NYSE/AMEX/ARCA/BATS/IEX、HKEX、JPX、SSE、SZSE 與 Euronext 官方清冊，並串接 `answerbook.david888.com` 擴充台美 ETF、能源/金屬/農產品/指數期貨與外匯目錄（如 `CL=F`、`GC=F`、`TWD=X`、`00679B`）。LSE 預設從官方公開頁面 API 取得每週 XLSX 清單；`GLOBAL_LSE_SOURCE_URL` 僅作額外的官方／授權 CSV 來源。
 
-- 🤖 **即時 AI 聊天機器人**：與高速回應的 AI 互動，通過自然語言對話請求股票新聞、信息和圖表
-- 📊 **互動式股票圖表**：接收幾乎即時的、上下文感知的響應，包含承載實時數據的互動式 TradingView 圖表
-- 🔄 **自適應界面**：動態渲染 TradingView UI 組件，為您的特定查詢定制金融界面
-- 📌 **固定行情跑馬燈與寬版介面**：進入對話後雙層行情列固定於導覽列下方；桌面預設寬版，手機版自動採緊湊排版
+- 🤖 **即時 AI 聊天機器人**：與高速回應的 AI 互動，通過自然語言對話請求股票新聞、信息和圖表，所有提問入口均支援 **0ms 即時思考轉圈與骨架過場動畫**
+- 📊 **互動式股票圖表與數字滾動特效**：接收幾乎即時的、上下文感知的響應，包含承載實時數據的互動式 TradingView 圖表，並於即時報價跑馬燈、宏觀 Regime、DCF 估值與三大法人籌碼導入 **`barvian/number-flow` (`@number-flow/react`)** 數字滾動動畫
+- 🔄 **工具分流與精簡解說引擎**：`caption-engine.ts` 依工具類型切換 `research`、`macro`、`ranking/list` 與 `singleStock` 四套專用系統提示詞，確保總經日曆、排行與多資產查詢切題且不中斷截斷
+- 🧱 **Antigravity 風格常駐左側欄與共用底部控制列**：完全取消頂部導覽橫列以釋放垂直空間；桌面版左側預設展開可收合對話欄（內建 `888 StockBot` Logo、放大鏡搜尋、`+ 新對話` 即時清空重置、`法說會總覽 MOPS`、自動保存之「最近對話」與 `BYOK` 設定），左下角固定品牌連結；跑馬燈顯示開關、漲跌配色、語系、寬/窄版與深淺色主題全面整合於共用底部列
 - ⚡ **Groq 驅動的性能**：利用 Groq 的尖端推理技術，實現近乎即時的響應和無縫用戶體驗
 - 🌐 **多資產市場覆蓋**：訪問股票、外匯、債券和加密貨幣的全面數據和分析
 - 🇹🇼 **台灣股票市場支持**：現已支援台灣股票市場查詢，包括台積電等台灣上市公司
@@ -51,18 +57,18 @@
 - 🧠 **大師分析綜合判讀**：16 位大師三批資料完成後，由獨立合成流程整理多數共識、關鍵分歧、數字證據與風險，避免只把原始觀點卡丟給使用者自行閱讀
 - 🛡️ **Vercel 卡片穩定性**：金融卡與 caption 已解除巢狀 RSC 串流，首頁與歷史對話 page function 設定 60 秒上限；卡片即時資料不再阻塞 Server Action，避免 `Connection closed.` 連帶摧毀整張卡片
 - 🗺️ **TradingView 熱力圖市場清單**：支援北美、南美、歐洲、中東非洲、亞洲與太平洋等市場（註：TradingView 官方嵌入 widget 目前不支援台灣產業熱力圖）
-- 📜 **對話歷史紀錄與抽屜面板** (新功能)：點擊導覽列「📜 歷史紀錄」滑出左側面板，依今天、昨天、過去7天、更早以前清晰分組，支援標題搜尋、修改與單筆刪除
-- 🔒 **本機 LocalStorage 隱私存儲** (新功能)：對話、互動圖表、即時報價、AI 大師分析與 2MD 搜尋結果完全保存在瀏覽器本機，0 伺服器依賴、隱私安全無虞且隨點隨看
-- 💡 **上下文續問提示**：回答正文與續問生成已解耦；系統會讀取最近問題、工具參數、卡片結果與實際標的，於每輪產生 2 ~ 4 個可直接執行的續問。財務直答、研究卡與純文字回答皆可持續多輪，並以低干擾文字連結呈現
-- 🎲 **隨機市場提示模板**：首頁提示卡會依 `answerbook.david888.com` Market Data 即時標的目錄隨機輪換，`stock.david888.com` 僅補充當次價格，支援手動「換一批」
-- 🔍 **2MD 全維度金融研調大腦** (新功能)：自動並發檢索個股行情、產業鏈上下游/概念股、美債 10 年殖利率、聯準會降息循環、總經 CPI/GDP 指標與法人外資籌碼，LLM 具備機構級研調視野
+- 📜 **自動保存對話紀錄與即時搜尋**：進行中的對話自動保存至左側欄「最近對話」（免手動按儲存），支援放大鏡即時搜尋、改名、複製與單筆刪除；點擊「`+ 新對話`」即時清空畫面並開啟新會話
+- 🔒 **本機 LocalStorage 隱私存儲**：對話、互動圖表、即時報價、AI 大師分析與 2MD 搜尋結果完全保存在瀏覽器本機，0 伺服器依賴、隱私安全無虞且隨點隨看
+- 💡 **上下文續問提示**：回答正文與續問生成已解耦；系統會讀取最近問題、工具參數、卡片結果與實際標的（並自動辨識 `GLOBAL-MACRO` 等非個股內部代號），於每輪產生 2 ~ 4 個可直接執行的續問
+- 🎲 **隨機市場提示模板**：首頁提示卡等比例收錄 `ma-pullback`、5 大時序模型、`tri-bullish`、`regime-consensus`、宏觀風險 Regime、跨資產 ETF/期貨/FX 與 16 位投資大師圓桌會議，依 `answerbook.david888.com` 即時標的目錄隨機輪換，支援手動「換一批」
+- 🔍 **2MD 全維度金融研調大腦**：統一切換至 `https://2md.david888.com`（主力）＋ `https://2md.glsoft.ai`（備援），徹底移除已退役舊節點，並具備 Singleflight + TTL + SWR 防驚群快取
 - 📑 **財報與年報深度解讀 & 文件上傳** (新功能)：點擊輸入框 📎 即可上傳 PDF、Excel、Word 財報文件，或直接提供 10-K/10-Q 網址，由 2MD AnyDoc 引擎秒級萃取三大報表、計算關鍵財務比率並進行深度投資評價
 - 🤖 **AI 投資分析** (新功能)：整合 AI Hedge Fund API，提供 16 位傳奇投資大師與量化模型（巴菲特、葛拉漢、艾克曼等）的專業投資建議
 - 📐 **原生量化分析** (新功能)：提供 DCF/CAPM/WACC、同業倍數與 5×5 敏感度矩陣的合理價模型；缺少 beta 或負 EBITDA 時會使用可標示的產業預設並降級至 EV/Sales。
 - 🚀 **SEPA 趨勢策略** (新功能)：檢查 Minervini 八項 Trend Template、Stage 1–4、VCP 收縮型態、5% 買入區、停損與風險式部位大小。
 - 🧾 **財報前瞻** (新功能)：顯示公開 earnings 日期、EPS/營收共識區間、分析師目標價與最近四季 beat/miss surprise。
 - 🧮 **衍生品與微結構** (新功能)：支援 Black-Scholes 多腿選擇權互動曲線、ETF NAV 溢折價/GEX 欄位，以及 Amihud、float turnover 與平方根市場衝擊估算。
-- ⚡ **Clef-Flash System One 高速決策推論引擎** (新功能)：引進 Cloudflare Clef-Flash ~190ms 結構化決策推論 API，涵蓋 (1) 語意工具意圖分流閘門、(2) DeepEar 因果傳導鏈情緒打分、(3) 16 位大師共識量化與多空衝突警報、(4) 2MD 搜尋關聯度核驗與最優證據置頂，具備**四層**端點容錯（Clef ➔ Clef-Q4 ➔ TypeSafe Jev ➔ OpenAI Decisions API）、Singleflight 去重與 30 秒熔斷保護。
+- ⚡ **Clef-Flash System One 高速決策推論引擎**：移除已失效自架預設網域，整合現役 `api.typesafe.ai` 與 OpenAI Decisions API 備援、Singleflight 去重與 30 秒熔斷保護。
 
 ### 全球證券清冊更新與快取規則
 
@@ -275,8 +281,9 @@ FALLBACK_2_API_KEY=your_gemini_api_key
 FALLBACK_2_TOOL_MODEL=gemini-flash-latest
 FALLBACK_2_MODEL=gemini-flash-latest
 
-# 4. 2MD 即時連網搜尋
-TWOMD_PRIMARY_URL=https://2md.aiurl.tw
+# 4. 2MD 即時連網搜尋 (主力 david888 + 備援 glsoft)
+TWOMD_PRIMARY_URL=https://2md.david888.com
+TWOMD_BACKUP1_URL=https://2md.glsoft.ai
 
 # 5. AI Hedge Fund 投資分析後端
 AI_HEDGE_FUND_HOST=hedgeapi.afpicapital.com
@@ -284,9 +291,7 @@ AI_HEDGE_FUND_PORT=443
 AI_HEDGE_FUND_FALLBACK_HOST=dns.glsoft.ai
 AI_HEDGE_FUND_FALLBACK_PORT=6000
 
-# 6. Clef-Flash System One 決策推論端點
-CLEF_PRIMARY_URL=https://clef.create360.ai/v1/systemone
-CLEF_FALLBACK_2_URL=https://clef.aiurl.tw/v1/systemone
+# 6. Clef-Flash / System One 決策推論端點（自架端點可選留空，預設使用官方 TypeSafe / OpenAI）
 CLEF_FALLBACK_3_URL=https://api.typesafe.ai/v1/systemone
 OPENAI_DECISIONS_URL=https://api.openai.com/v1/decisions
 OPENAI_DECISIONS_MODEL=gpt-6-luna

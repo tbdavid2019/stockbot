@@ -177,7 +177,7 @@ ${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
           },
           {
             role: 'user',
-            content: `使用者問題：${latestUserQuestion || symbol}\n\n請直接依據上方【最新即時數據】回答使用者的問題，重點精簡完整，切勿捏造未出現的數據或套用個股技術分析模板。只輸出回答正文，不要輸出續問標記。`
+            content: `使用者問題：${latestUserQuestion || symbol}\n\n最近對話脈絡（前幾輪出現過的指標與數值可作為延續參考）：\n${followupContext.transcript || '無'}\n\n請結合上方【最新即時數據】與對話脈絡直接回答使用者的問題，重點精簡完整，切勿捏造未出現的數據或套用個股技術分析模板。只輸出回答正文，不要輸出續問標記。`
           }
         ]
       : [

@@ -106,7 +106,22 @@ export function parseFollowupResponse(raw: string): string[] {
     const parsed = JSON.parse(text)
     values = Array.isArray(parsed) ? parsed : parsed?.suggestions || []
   } catch {
-    values = text.split(/\r?\n|\s*[•·]\s*/).map(normalizeFollowupText)
+    if (text.startsWith('[') || text.startsWith('{')) {
+      const extracted: string[] = []
+      const quoteRegex = /"((?:[^"\\]|\\.)+)"/g
+      let match: RegExpExecArray | null
+      while ((match = quoteRegex.exec(text)) !== null) {
+        const candidate = match[1].replace(/\\"/g, '"').replace(/\\n/g, ' ').trim()
+        // Drop partial trailing string if JSON was cut off mid-sentence
+        const afterQuote = text.slice(match.index + match[0].length)
+        if (/^\s*[,\]}]/.test(afterQuote)) {
+          extracted.push(candidate)
+        }
+      }
+      values = extracted
+    } else {
+      values = text.split(/\r?\n|\s*[•·]\s*/).map(normalizeFollowupText)
+    }
   }
   return values.map(normalizeFollowupText).filter(Boolean)
 }
