@@ -153,6 +153,10 @@ import {
   appendContextualFollowups,
   type ComparisonSymbolObject
 } from "@/lib/chat/caption-engine"
+import {
+  fetchStockCardContext,
+  fetchWidgetMacroContext
+} from "@/lib/chat/card-context"
 
 function latestFactValue(
   facts:
@@ -889,11 +893,17 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const stockContext = await fetchStockCardContext(
+                formattedSymbol,
+                normalizedComparison.map(item => item.symbol)
+              )
+
               caption = await generateCaption(
                 formattedSymbol,
                 normalizedComparison,
                 'showStockChart',
-                aiState
+                aiState,
+                stockContext
               )
 
               const toolCallId = nanoid()
@@ -974,11 +984,14 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const priceContext = await fetchStockCardContext(formattedSymbol)
+
               caption = await generateCaption(
                 formattedSymbol,
                 [],
                 'showStockPrice',
-                aiState
+                aiState,
+                priceContext
               )
 
               const toolCallId = nanoid()
@@ -1203,11 +1216,14 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const financialsContext = await fetchStockCardContext(formattedSymbol)
+
               caption = await generateCaption(
                 formattedSymbol,
                 [],
-                'StockFinancials',
-                aiState
+                'showStockFinancials',
+                aiState,
+                financialsContext
               )
 
               const toolCallId = nanoid()
@@ -1366,12 +1382,14 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const widgetContext = await fetchWidgetMacroContext('screener')
+
               caption = await generateCaption(
                 '全球精選股票',
                 [],
                 'showStockScreener',
                 aiState,
-                undefined
+                widgetContext
               )
 
               const toolCallId = nanoid()
@@ -1432,12 +1450,14 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const widgetContext = await fetchWidgetMacroContext('overview')
+
               caption = await generateCaption(
                 '全球市場總覽',
                 [],
                 'showMarketOverview',
                 aiState,
-                undefined
+                widgetContext
               )
 
               const toolCallId = nanoid()
@@ -1498,12 +1518,14 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const widgetContext = await fetchWidgetMacroContext('heatmap')
+
               caption = await generateCaption(
                 '全球股市熱力圖',
                 [],
                 'showMarketHeatmap',
                 aiState,
-                undefined
+                widgetContext
               )
 
               const toolCallId = nanoid()
@@ -1564,12 +1586,14 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const widgetContext = await fetchWidgetMacroContext('etf')
+
               caption = await generateCaption(
                 '全球 ETF 熱力圖',
                 [],
                 'showETFHeatmap',
                 aiState,
-                undefined
+                widgetContext
               )
 
               const toolCallId = nanoid()
@@ -1630,12 +1654,14 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const widgetContext = await fetchWidgetMacroContext('trending')
+
               caption = await generateCaption(
                 '今日熱門股排行榜',
                 [],
                 'showTrendingStocks',
                 aiState,
-                undefined
+                widgetContext
               )
 
               const toolCallId = nanoid()
@@ -1706,11 +1732,14 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
                 </BotCard>
               )
 
+              const analysisBaselineContext = await fetchStockCardContext(formattedSymbol)
+
               caption = await generateCaption(
                 formattedSymbol,
                 [],
                 'analyzeStockWithAI',
-                aiState
+                aiState,
+                analysisBaselineContext
               )
 
               const toolCallId = nanoid()

@@ -35,6 +35,10 @@
   - 升級 `contextDerivedFallback` 與 `generateContextualFollowups`：辨識 `GLOBAL-MACRO` 等非個股內部代號，為總經日曆與宏觀查詢提供切題的總經續問，並開啟 2 組模型容錯。
   - 修補截斷 JSON 陣列外洩至「接著問」單顆按鈕的問題（`parseFollowupResponse` 自動萃取已完整閉合的問句，`isActionableFollowup` 拒收 `[` / `{` JSON 殘片），並於多輪總經／排行提問注入最近對話脈絡，確保同一 Session 追問能沿用前輪數值（commit 後於 `bot.david888.com` 實測驗證）。
 - **補齊 [`README.md`](README.md) 與新版實機截圖**：同步更新為現役 `2md.david888.com`、5 大時序模型、`ma-pullback`、Antigravity 左側欄與底部控制列架構，並嵌入 [`docs/screenshots/`](docs/screenshots/) 最新線上實機截圖。
+- **全面消除 9 項傳統 TradingView／客戶端卡片「LLM 盲區」([`lib/chat/card-context.ts`](lib/chat/card-context.ts), [`lib/chat/actions.tsx`](lib/chat/actions.tsx), [`lib/chat/caption-engine.ts`](lib/chat/caption-engine.ts), [`lib/chat/followup-context.ts`](lib/chat/followup-context.ts))**：
+  - 新增輕量快取上下文擷取器 [`lib/chat/card-context.ts`](lib/chat/card-context.ts)（`fetchStockCardContext`、`fetchWidgetMacroContext`，含 2.5s–3.5s 嚴格超時保護），替先前傳入 `undefined` 的 **`showStockChart`、`showStockPrice`、`showStockFinancials`（同步修正 `'StockFinancials'` 名稱）與 `analyzeStockWithAI`** 注入即時股價、漲跌幅、MA20/MA60 均線、量比與核心財報指標（PE / 營收 / EBITDA / EPS / FCF）；並替 **`showMarketOverview`、`showMarketHeatmap`、`showETFHeatmap`、`showTrendingStocks`、`showStockScreener`** 注入經快取驗證的美股期指、美債殖利率、大宗商品與市場焦點。
+  - 在 [`lib/chat/caption-engine.ts`](lib/chat/caption-engine.ts) 新增專屬 `tradingviewWidgetTools` 防幻覺模板與 `analyzeStockWithAI` 串流隔離規則，明確禁止 LLM 臆測 TradingView iframe 未提供的隱藏排行或尚未串流完成之 16 位大師投票結果。
+  - 擴充 [`lib/chat/followup-context.ts`](lib/chat/followup-context.ts) 的 `isNonStockPseudoSymbol` 辨識（補齊 `STOCKDATA-MACRO`、`POLYMARKET-SENTIMENT` 與所有前綴及小工具標題），杜絕非個股卡片產生「營運變化／同業比較」續問。
 
 ---
 

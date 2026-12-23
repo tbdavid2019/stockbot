@@ -42,21 +42,23 @@ export async function generateCaptionWithProvider(
     'answerFinancialMetric',
     'showStockCompanyProfile'
   ])
+  const tradingviewWidgetTools = new Set([
+    'showMarketOverview',
+    'showMarketHeatmap',
+    'showETFHeatmap',
+    'showTrendingStocks',
+    'showStockScreener'
+  ])
   const macroTools = new Set([
     'showEconomicCalendar',
     'showMacroFactorRegime',
     'showMacroRiskRegime',
     'showStockdataMacroDataset',
     'showPolymarketSentiment',
-    'showMarketOverview',
-    'showMarketHeatmap',
-    'showETFHeatmap',
     'showTransmissionChain'
   ])
   const rankingOrListTools = new Set([
     'showStockPredictions',
-    'showStockScreener',
-    'showTrendingStocks',
     'showMarketInstitutionalLeaderboard',
     'showStockdataRankings',
     'showStockdataList',
@@ -67,8 +69,10 @@ export async function generateCaptionWithProvider(
   ])
 
   const isResearchSynthesis = researchTools.has(toolName)
+  const isWidgetTool = tradingviewWidgetTools.has(toolName)
   const isMacroTool = macroTools.has(toolName)
   const isRankingOrListTool = rankingOrListTools.has(toolName)
+  const isMultiMasterCard = toolName === 'analyzeStockWithAI'
 
   const latestUserQuestion = [...(aiState.get().messages || [])]
     .reverse()
@@ -96,15 +100,28 @@ Rules:
 - Keep the main answer focused and useful. Return the answer only; a separate follow-up pass handles next questions.
 `
 
+  const widgetSystemMessage = `\
+You are a senior Cross-Asset Market Strategist providing concise commentary below an interactive TradingView widget (${toolName}) rendered ABOVE your message.
+
+### Strict Rules
+- **Card Position**: The interactive TradingView widget is rendered ABOVE your text. Always say "如上方所示" or "以上是"; NEVER say "以下是" or "如下所示".
+- **Zero-Hallucination on Client Widgets**: Because the TradingView iframe renders live tiles on the client browser, NEVER claim to read specific hidden rows, percentage gainers/losers, or stock names that do NOT appear in 【最新即時數據】 below.
+- **Ground Every Figure**: Summarize ONLY the verified index futures, US Treasury yields, commodities, macro sentiment, and StockData leaders explicitly present in 【最新即時數據】 below, and briefly explain what dimensions to inspect in the interactive TradingView panel above (e.g., sector rotation, bond yields, or volume leaders).
+- **Concise & Complete**: Write 3 short, crisp bullet points (about 120–240 words total). Finish every sentence cleanly.
+- **Language**: Reply in the same language as the user's latest question (Traditional Chinese if Chinese). Return only the answer body without follow-up markers.
+
+${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
+`
+
   const macroSystemMessage = `\
 You are a senior Global Macro & Cross-Asset Strategist summarizing live macro data already rendered in a card ABOVE your message.
 
 ### Strict Rules
 - **Card Position**: The macro dashboard / economic calendar card is rendered ABOVE your text. Always say "如上方所示" or "以上是"; NEVER say "以下是" or "如下所示".
 - **Stay 100% On-Topic**: This is a macro / cross-asset / economic-calendar view, NOT a single-stock K-line chart.
-  - NEVER treat internal identifiers like "GLOBAL-MACRO", "US-FDDK-REGIME", or "GLOBAL-MACRO-REGIME" as a stock ticker or company.
+  - NEVER treat internal identifiers like "GLOBAL-MACRO", "US-FDDK-REGIME", "STOCKDATA-MACRO", "POLYMARKET-SENTIMENT", or "GLOBAL-MACRO-REGIME" as a stock ticker or company.
   - NEVER invent stock technical analysis (moving averages, support/resistance, candlestick curves), company profit margins, supply chains, or peer valuations.
-- **Ground Every Claim in the Supplied Data**: Directly answer the user's question using ONLY the actual events, yields, futures, commodities, or regime indicators in 【最新即時數據】 below.
+- **Ground Every Claim in the Supplied Data**: Directly answer the user's question using ONLY the actual events, yields, futures, commodities, Polymarket probabilities, or regime indicators in 【最新即時數據】 below.
   - Name the actual upcoming or released economic indicators (e.g., Core PCE, Durable Goods Orders, Building Permits, GDP, CPI, NFP) and their actual / forecast / previous figures if present.
   - Briefly explain what matters for bond yields, equities, or risk appetite without fabricating missing numbers.
 - **Concise & Complete**: Write 3 short, clear bullet points (about 150–300 words total). Finish every sentence cleanly.
@@ -131,9 +148,9 @@ ${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
 You are a senior Equity Analyst & Market Strategist providing concise, grounded commentary for the card rendered ABOVE your message.
 
 ### Strict Rules
-- **Card Position**: All charts, quotes, and analysis cards for「${stockString}」are rendered ABOVE your text. Always say "如上方所示" or "以上是"; NEVER say "以下是" or "如下所示". Never apologize for being unable to load a chart.
-- **Evidence First**: Directly answer the user's latest question using 【最新即時數據】 when provided. Do not invent exact prices, margins, or dates that are not in the supplied data.
-- **Concise & Complete**: Focus on 3 high-signal points relevant to what the user asked (about 180–320 words total) — e.g., key takeaway from the card, core fundamental/technical context, and main catalyst or risk. Finish every sentence cleanly.
+- **Card Position**: All charts, quotes, financials, and analysis cards for「${stockString}」are rendered ABOVE your text. Always say "如上方所示" or "以上是"; NEVER say "以下是" or "如下所示". Never apologize for being unable to load a chart.
+- **Evidence First**: Directly answer the user's latest question using ONLY verified values in 【最新即時數據】 when provided (live price, % change, MA20/MA60 trend, 1Y range, volume ratio, PE, revenue, EBITDA, EPS, FCF, or quant output). NEVER invent exact prices, margins, EPS, or ratios that are not present in 【最新即時數據】.
+${isMultiMasterCard ? '- **Multi-Master Streaming Note**: 上方卡片正在即時向後端串流 16 位投資大師與圓桌辯論結果；請僅根據【最新即時數據】提供的即時價格、均線趨勢與核心財務數據做背景提要，嚴禁在結果尚未串流完成前捏造任何大師的多空立場或圓桌結論。\n' : ''}- **Concise & Complete**: Focus on 3 high-signal points relevant to what the user asked (about 180–320 words total) — e.g., key takeaway from the card, core fundamental/technical context, and main catalyst or risk. Finish every sentence cleanly.
 - **Language**: Reply in the same language as the user's latest question (Traditional Chinese if Chinese). Return only the answer body without follow-up markers.
 
 ${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
@@ -141,11 +158,13 @@ ${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
 
   const captionSystemMessage = isResearchSynthesis
     ? researchSystemMessage
-    : isMacroTool
-      ? macroSystemMessage
-      : isRankingOrListTool
-        ? rankingSystemMessage
-        : singleStockSystemMessage
+    : isWidgetTool
+      ? widgetSystemMessage
+      : isMacroTool
+        ? macroSystemMessage
+        : isRankingOrListTool
+          ? rankingSystemMessage
+          : singleStockSystemMessage
 
   const rawMessages = aiState.get().messages || []
   const followupContext = buildFollowupContext(rawMessages, {
@@ -169,7 +188,7 @@ ${contextData ? `【最新即時數據】：\n${contextData}\n` : ''}
           content: `使用者原始問題：${latestUserQuestion || symbol}\n\n最近對話與工具紀錄：\n${followupContext.transcript || '無'}\n\n檢索查詢：${symbol}\n\n可用即時來源：\n${contextData || '沒有取得可用來源'}\n\n請只回答原始問題，不要輸出續問標記。`
         }
       ]
-    : isMacroTool || isRankingOrListTool
+    : isWidgetTool || isMacroTool || isRankingOrListTool
       ? [
           {
             role: 'system',

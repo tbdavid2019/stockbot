@@ -153,9 +153,12 @@ const NON_STOCK_PSEUDO_SYMBOLS = new Set([
   'GLOBAL-MACRO',
   'GLOBAL-MACRO-REGIME',
   'US-FDDK-REGIME',
+  'STOCKDATA-MACRO',
+  'POLYMARKET-SENTIMENT',
   'EARNINGS-CALLS',
   'COMPANY-NETWORK',
   'GOV-PROCUREMENT',
+  '全市場法人排行',
   '全球市場總覽',
   '全球股市熱力圖',
   '全球 ETF 熱力圖',
@@ -165,9 +168,16 @@ const NON_STOCK_PSEUDO_SYMBOLS = new Set([
   '目前主題'
 ])
 
+function isNonStockPseudoSymbol(rawSymbol: string): boolean {
+  const s = (rawSymbol || '').trim()
+  if (!s || NON_STOCK_PSEUDO_SYMBOLS.has(s)) return true
+  return /^(?:GLOBAL-|STOCKDATA-|POLYMARKET-|US-FDDK|EARNINGS-CALLS|COMPANY-NETWORK|GOV-PROCUREMENT|批次\s)/i.test(
+    s
+  )
+}
+
 export function contextDerivedFallback(context: FollowupContext): string[] {
-  const isPseudoSymbol =
-    !context.symbol || NON_STOCK_PSEUDO_SYMBOLS.has(context.symbol.trim())
+  const isPseudoSymbol = isNonStockPseudoSymbol(context.symbol)
   const hasSpecificSubject = !isPseudoSymbol
   const subject =
     context.company && context.company !== context.symbol
@@ -195,7 +205,7 @@ export function contextDerivedFallback(context: FollowupContext): string[] {
   const isBroker = /Broker|broker|分點|券商/i.test(`${context.toolName} ${q}`)
   const isMacro =
     isEconomicCalendar ||
-    /Macro|macro|Regime|FedWatch|Polymarket|MarketOverview|Heatmap|曝險|宏觀|總經|利率|PCE|CPI|非農|聯準會|美債/i.test(
+    /Macro|macro|Regime|FedWatch|Polymarket|MarketOverview|Heatmap|TrendingStocks|StockScreener|曝險|宏觀|總經|利率|PCE|CPI|非農|聯準會|美債|熱力圖|熱門股|大盤/i.test(
       `${context.toolName} ${q}`
     )
 
