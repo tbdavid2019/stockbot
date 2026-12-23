@@ -2,30 +2,51 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { Plus, Radio, Maximize2, Minimize2, TrendingUp } from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { Plus, Radio, Maximize2, Minimize2, TrendingUp, Bookmark } from 'lucide-react'
 import { StockbotLogo } from '@/components/stockbot-logo'
 import { IconSeparator } from '@/components/ui/icons'
 import { ChatHistorySheet } from '@/components/chat-history-sheet'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { CHAT_NEW_EVENT } from '@/lib/chat-history'
+import {
+  CHAT_NEW_EVENT,
+  CHAT_SAVE_EVENT,
+  CHAT_ACTIVE_STATE_EVENT
+} from '@/lib/chat-history'
 import { useLocalStorage } from '@/lib/hooks/use-local-storage'
 import { usePriceColor } from '@/lib/hooks/use-price-color'
 import { ApiKeyDialog } from '@/components/api-key-dialog'
 
 export function Header() {
-  const router = useRouter()
+  const pathname = usePathname()
   const [lang, setLang] = useLocalStorage<'zh' | 'en'>('stockbot_lang', 'zh')
   const [layoutMode, setLayoutMode] = useLocalStorage<'narrow' | 'wide'>(
     'stockbot_layout_mode',
     'wide'
   )
   const { mode: priceColorMode, toggleMode: togglePriceColor } = usePriceColor()
+  const [hasActiveChat, setHasActiveChat] = React.useState(false)
+
+  React.useEffect(() => {
+    const onActiveChange = (e: Event) => {
+      const detail = (e as CustomEvent<{ hasMessages?: boolean }>).detail
+      setHasActiveChat(Boolean(detail?.hasMessages))
+    }
+    window.addEventListener(CHAT_ACTIVE_STATE_EVENT, onActiveChange)
+    return () => window.removeEventListener(CHAT_ACTIVE_STATE_EVENT, onActiveChange)
+  }, [])
 
   const handleNewChat = (e: React.MouseEvent) => {
     e.preventDefault()
-    window.dispatchEvent(new CustomEvent(CHAT_NEW_EVENT))
-    router.push('/')
+    if (pathname === '/') {
+      window.dispatchEvent(new CustomEvent(CHAT_NEW_EVENT))
+    } else {
+      window.location.assign('/')
+    }
+  }
+
+  const handleSaveChat = () => {
+    window.dispatchEvent(new CustomEvent(CHAT_SAVE_EVENT))
   }
 
   const isRedUp = priceColorMode === 'red-up'
@@ -57,12 +78,25 @@ export function Header() {
             onClick={handleNewChat}
             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-foreground/15 bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-colors shadow-2xs shrink-0 sm:px-3 sm:text-sm"
             aria-label={lang === 'zh' ? '開啟新對話' : 'Start New Chat'}
-            title={lang === 'zh' ? '開啟新對話' : 'Start New Chat'}
+            title={lang === 'zh' ? '開啟新對話（清除目前對話）' : 'Start New Chat'}
           >
             <Plus className="size-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">{lang === 'zh' ? '新對話' : 'New Chat'}</span>
             <span className="sm:hidden">{lang === 'zh' ? '新' : 'New'}</span>
           </button>
+
+          {hasActiveChat && pathname === '/' && (
+            <button
+              type="button"
+              onClick={handleSaveChat}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs shrink-0 sm:px-3 sm:text-sm"
+              aria-label={lang === 'zh' ? '保存目前對話' : 'Save Current Chat'}
+              title={lang === 'zh' ? '保存目前對話至歷史紀錄' : 'Save current chat to history'}
+            >
+              <Bookmark className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{lang === 'zh' ? '保存' : 'Save'}</span>
+            </button>
+          )}
 
           <IconSeparator className="hidden size-5 text-muted-foreground/30 sm:block" />
 

@@ -48,6 +48,8 @@ export const CHAT_STORAGE_KEY = 'stockbot_chat_sessions_v1'
 export const CHAT_HISTORY_EVENT = 'stockbot-chat-history-updated'
 export const CHAT_SELECT_EVENT = 'stockbot-select-chat'
 export const CHAT_NEW_EVENT = 'stockbot-new-chat'
+export const CHAT_SAVE_EVENT = 'stockbot-save-chat'
+export const CHAT_ACTIVE_STATE_EVENT = 'stockbot-active-chat-state'
 
 export interface ChatSession {
   id: string

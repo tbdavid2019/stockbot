@@ -18,7 +18,9 @@ import {
   deriveChatTitle,
   createUIStateFromStoredMessages,
   CHAT_SELECT_EVENT,
-  CHAT_NEW_EVENT
+  CHAT_NEW_EVENT,
+  CHAT_SAVE_EVENT,
+  CHAT_ACTIVE_STATE_EVENT
 } from '@/lib/chat-history'
 import { nanoid } from 'nanoid'
 
@@ -37,7 +39,11 @@ export function Chat({ id, className, session, missingKeys }: ChatProps) {
   const [aiState, setAIState] = useAIState()
   const [wideMode, setWideMode] = useState(true)
   const currentChatIdRef = useRef<string>(id || nanoid())
-  const hasHydratedRef = useRef(false)
+  const aiStateRef = useRef(aiState)
+  const messagesCountRef = useRef(0)
+
+  aiStateRef.current = aiState
+  messagesCountRef.current = messages.length
 
   useEffect(() => {
     const syncLayoutMode = () => {
@@ -54,25 +60,9 @@ export function Chat({ id, className, session, missingKeys }: ChatProps) {
     }
   }, [])
 
-  // 1. Client-side hydration from localStorage on mount
+  // 1. Clean ephemeral session on mount (never auto-hydrate stale sessions unless explicitly loaded)
   useEffect(() => {
-    const targetId = id || currentChatIdRef.current
-    if (targetId) {
-      currentChatIdRef.current = targetId
-      const stored = getChatSession(targetId)
-      if (stored && stored.messages && stored.messages.length > 0) {
-        setAIState({
-          chatId: stored.id,
-          messages: stored.messages
-        })
-        setMessages(createUIStateFromStoredMessages(stored.messages))
-      }
-    }
-    hasHydratedRef.current = true
-
-    // Check if ?q= query param was passed from earnings-call or quick-link
     if (typeof window !== 'undefined') {
-      // Normalize /chat/[id] URL back to / so browser refresh does not trap user in an old session
       if (window.location.pathname.startsWith('/chat/')) {
         window.history.replaceState({}, '', '/')
       }
@@ -84,28 +74,22 @@ export function Chat({ id, className, session, missingKeys }: ChatProps) {
         window.history.replaceState({}, '', window.location.pathname)
       }
     }
-  }, [id, setAIState, setMessages])
+  }, [])
 
-  // 2. Persist chat session to localStorage whenever AI messages update
+  // 2. Notify header whether there is an active conversation that can be explicitly saved
   useEffect(() => {
-    if (!hasHydratedRef.current) return
-    const currentMessages = aiState?.messages || []
-    if (currentMessages.length > 0) {
-      const activeId = aiState.chatId || currentChatIdRef.current
-      const existing = getChatSession(activeId)
-      const title = existing?.title || deriveChatTitle(currentMessages)
-
-      saveChatSession({
-        id: activeId,
-        title,
-        createdAt: existing?.createdAt || Date.now(),
-        updatedAt: Date.now(),
-        messages: currentMessages
+    if (typeof window === 'undefined') return
+    window.dispatchEvent(
+      new CustomEvent(CHAT_ACTIVE_STATE_EVENT, {
+        detail: { hasMessages: messages.length > 0 }
       })
-    }
-  }, [aiState?.messages, aiState?.chatId])
+    )
+  }, [messages.length])
 
-  // 3. Listen to external select chat and new chat events
+  const { messagesRef, scrollRef, visibilityRef, isAtBottom, scrollToBottom } =
+    useScrollAnchor()
+
+  // 3. Listen to select-chat, explicit save-chat, and instant new-chat reset events
   useEffect(() => {
     const handleSelectChat = (e: any) => {
       const selectedId = e.detail?.id
@@ -118,31 +102,58 @@ export function Chat({ id, className, session, missingKeys }: ChatProps) {
           messages: target.messages || []
         })
         setMessages(createUIStateFromStoredMessages(target.messages || []))
-        // Maintain clean URL at / so page refresh doesn't trap the user in this session
       }
+    }
+
+    const handleSaveChat = () => {
+      const currentMessages = aiStateRef.current?.messages || []
+      if (currentMessages.length === 0 && messagesCountRef.current === 0) {
+        toast.info('目前沒有可保存的對話內容')
+        return
+      }
+      const activeId = aiStateRef.current?.chatId || currentChatIdRef.current
+      const existing = getChatSession(activeId)
+      const title = existing?.title || deriveChatTitle(currentMessages)
+      saveChatSession({
+        id: activeId,
+        title,
+        createdAt: existing?.createdAt || Date.now(),
+        updatedAt: Date.now(),
+        messages: currentMessages
+      })
+      toast.success('已保存目前對話至歷史紀錄')
     }
 
     const handleNewChat = () => {
       const newId = nanoid()
       currentChatIdRef.current = newId
+      setInput('')
+      setMessages([])
       setAIState({
         chatId: newId,
         messages: []
       })
-      setMessages([])
       if (typeof window !== 'undefined') {
-        window.location.href = '/'
+        if (window.location.pathname !== '/' || window.location.search) {
+          window.history.replaceState({}, '', '/')
+        }
+        window.scrollTo({ top: 0 })
+      }
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = 0
       }
     }
 
     window.addEventListener(CHAT_SELECT_EVENT, handleSelectChat)
+    window.addEventListener(CHAT_SAVE_EVENT, handleSaveChat)
     window.addEventListener(CHAT_NEW_EVENT, handleNewChat)
 
     return () => {
       window.removeEventListener(CHAT_SELECT_EVENT, handleSelectChat)
+      window.removeEventListener(CHAT_SAVE_EVENT, handleSaveChat)
       window.removeEventListener(CHAT_NEW_EVENT, handleNewChat)
     }
-  }, [setAIState, setMessages])
+  }, [setAIState, setMessages, scrollRef])
 
   // 4. Missing API keys toast
   useEffect(() => {
@@ -150,9 +161,6 @@ export function Chat({ id, className, session, missingKeys }: ChatProps) {
       toast.error(`Missing ${key} environment variable!`)
     })
   }, [missingKeys])
-
-  const { messagesRef, scrollRef, visibilityRef, isAtBottom, scrollToBottom } =
-    useScrollAnchor()
 
   return (
     <div
