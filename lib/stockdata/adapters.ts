@@ -4,16 +4,51 @@ import { isRecord, recordString, type StockdataResult } from './types'
 
 export type StockdataQuery = { indexName?: string; limit?: number; ticker?: string; query?: string; tickers?: string[] }
 
-export function fetchPredictionRanking(kind: 'resonance' | 'xuantie' | 'lstm-bullish' | 'lstm-bearish' | 'timesfm-bullish' | 'timesfm-bearish', query: StockdataQuery = {}) {
-  const path = {
+export type PredictionRankingKind =
+  | 'resonance'
+  | 'ma-pullback'
+  | 'regime-consensus'
+  | 'tri-bullish'
+  | 'dual-bullish'
+  | 'dual-bearish'
+  | 'timesfm-bullish'
+  | 'timesfm-bearish'
+  | 'timestral-bullish'
+  | 'timestral-bearish'
+  | 'moirai-bullish'
+  | 'moirai-bearish'
+  | 'chronos2-bullish'
+  | 'chronos2-bearish'
+  | 'kronos-bullish'
+  | 'kronos-bearish'
+  | 'xuantie'
+  | 'lstm-bullish'
+  | 'lstm-bearish'
+
+export function fetchPredictionRanking(kind: PredictionRankingKind, query: StockdataQuery = {}) {
+  const path: Record<PredictionRankingKind, string> = {
     resonance: '/api/v1/predictions/resonance',
-    xuantie: '/api/v1/predictions/xuantie',
-    'lstm-bullish': '/api/v1/predictions/lstm/top-bullish',
-    'lstm-bearish': '/api/v1/predictions/lstm/top-bearish',
+    'ma-pullback': '/api/v1/predictions/ma-pullback',
+    'regime-consensus': '/api/v1/predictions/regime-consensus',
+    'tri-bullish': '/api/v1/predictions/tri-bullish',
+    'dual-bullish': '/api/v1/predictions/dual-bullish',
+    'dual-bearish': '/api/v1/predictions/dual-bearish',
     'timesfm-bullish': '/api/v1/predictions/timesfm/top-bullish',
-    'timesfm-bearish': '/api/v1/predictions/timesfm/top-bearish'
-  }[kind]
-  return stockdataGet(path, { domain: 'predictions', query: { index_name: query.indexName, limit: query.limit || 10 } }).then(result => boundResult(result))
+    'timesfm-bearish': '/api/v1/predictions/timesfm/top-bearish',
+    'timestral-bullish': '/api/v1/predictions/timestral/top-bullish',
+    'timestral-bearish': '/api/v1/predictions/timestral/top-bearish',
+    'moirai-bullish': '/api/v1/predictions/moirai/top-bullish',
+    'moirai-bearish': '/api/v1/predictions/moirai/top-bearish',
+    'chronos2-bullish': '/api/v1/predictions/chronos2/top-bullish',
+    'chronos2-bearish': '/api/v1/predictions/chronos2/top-bearish',
+    'kronos-bullish': '/api/v1/predictions/kronos/top-bullish',
+    'kronos-bearish': '/api/v1/predictions/kronos/top-bearish',
+    // Legacy aliases mapped to live endpoints so old callers never hit 404
+    xuantie: '/api/v1/predictions/ma-pullback',
+    'lstm-bullish': '/api/v1/predictions/dual-bullish',
+    'lstm-bearish': '/api/v1/predictions/dual-bearish'
+  }
+  return stockdataGet(path[kind], { domain: 'predictions', query: { index_name: query.indexName, limit: query.limit || 10 } }).then(result => boundResult(result))
 }
 
 export const fetchLatestPredictions = (query: StockdataQuery = {}) => stockdataGet('/api/v1/predictions/latest', { domain: 'predictions', query: { index_name: query.indexName, limit: query.limit || 10 } }).then(result => boundResult(result))

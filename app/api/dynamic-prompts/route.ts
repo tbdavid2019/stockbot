@@ -22,7 +22,7 @@ interface ExamplePrompt {
 // 代理來源列表 (依序 fallback，優先直接連線主力端點)
 const PROXY_URLS = [
   'https://stock.david888.com/',
-  'https://2md.aiurl.tw/https://stock.david888.com/',
+  'https://2md.david888.com/https://stock.david888.com/',
   'https://2md.glsoft.ai/https://stock.david888.com/'
 ]
 

@@ -2577,16 +2577,26 @@ Assistant (you): { "tool_call": { "id": "pending", "type": "function", "function
           },
           showStockPredictions: {
             description:
-              'Display Stockdata LSTM, TimesFM, Xuantie, resonance, latest batch snapshot, or per-symbol prediction history. Use only the requested model/strategy and label all outputs as forecasts.',
+              'Display Stockdata TimesFM, Timestral, MOIRAI-2, Chronos-2, Kronos, MA pullback (ma-pullback), regime-consensus, resonance, multi-model consensus, latest batch snapshot, or per-symbol prediction history. Use only the requested model/strategy and label all outputs as forecasts.',
             inputSchema: z.object({
               kind: z
                 .enum([
                   'resonance',
-                  'xuantie',
-                  'lstm-bullish',
-                  'lstm-bearish',
+                  'ma-pullback',
+                  'regime-consensus',
+                  'tri-bullish',
+                  'dual-bullish',
+                  'dual-bearish',
                   'timesfm-bullish',
                   'timesfm-bearish',
+                  'timestral-bullish',
+                  'timestral-bearish',
+                  'moirai-bullish',
+                  'moirai-bearish',
+                  'chronos2-bullish',
+                  'chronos2-bearish',
+                  'kronos-bullish',
+                  'kronos-bearish',
                   'latest',
                   'history'
                 ])

@@ -2,6 +2,15 @@
 
 本專案遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/) 格式規範記錄各版本更新與功能演進。
 
+## [2026-12-23] - 修復 StockData 已下架預測端點並對齊 5 大時序模型
+
+### 🐛 修復與對齊 ([`lib/stockdata/adapters.ts`](lib/stockdata/adapters.ts), [`lib/chat/actions.tsx`](lib/chat/actions.tsx))
+- **汰換已下架的 `/api/v1/predictions/xuantie` 與 `/api/v1/predictions/lstm/*`**：改對接核心平台現役的 `/api/v1/predictions/ma-pullback`、`regime-consensus`、`tri-bullish`、`dual-bullish`、`dual-bearish`，以及 5 大時序基礎模型（`timesfm` / `timestral` / `moirai` / `chronos2` / `kronos`）。
+- **保留舊鍵值安全別名**：`fetchPredictionRanking` 對舊鍵 `xuantie`、`lstm-bullish`、`lstm-bearish` 自動映射至現役端點，避免舊呼叫路徑觸發 HTTP 404。
+- **切換 2MD 主端點至 `https://2md.david888.com`**（[`lib/2md.ts`](lib/2md.ts), [`app/api/dynamic-prompts/route.ts`](app/api/dynamic-prompts/route.ts), [`.env.example`](.env.example)）：移除已下架的 `2md.aiurl.tw`，fallback 維持 `2md.glsoft.ai`。
+
+---
+
 ## [2026-12-21] - 修復 Dependabot semver 警示 #44
 
 ### 🔒 安全修復 ([`package.json`](package.json), [`pnpm-lock.yaml`](pnpm-lock.yaml))
