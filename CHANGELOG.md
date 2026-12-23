@@ -17,6 +17,8 @@
   - 建立清晰四階字級階層：卡片主標題（`18px`）＞ AI 主要解析與提問內文（`15px–16px`、`leading-7`）＞ 卡片表格／警示與「接著問」次要操作列（`14px`）＞ 來源時間戳與免責聲明（`12px`），徹底修正主要解析文字過小、字級倒掛問題。
   - 修正 `buildEvidenceFallbackCaption` 不再將 Stockdata 原始 JSON 字串直接輸出至對話內文，改為自然繁體中文說明。
 
+- **擴充首頁隨機問題模板（揭露新版隱藏能力）**（[`components/empty-screen.tsx`](components/empty-screen.tsx), [`app/api/dynamic-prompts/route.ts`](app/api/dynamic-prompts/route.ts)）：將「台灣50 季線支撐回調排行（`ma-pullback`）」、「AI 三模型同步看漲排行（`tri-bullish`）」、「Chronos-2 看漲排行」、「市場宏觀風險 Regime 與建議曝險」、「原油／黃金期貨、美元台幣與 00679B 跨資產查詢」、「台積電最新新聞與法說重點」及「16 位投資大師圓桌會議」直接納入中英文隨機提問卡片池，使用者免背代號即可一鍵點擊體驗。
+
 ---
 
 ## [2026-12-21] - 修復 Dependabot semver 警示 #44

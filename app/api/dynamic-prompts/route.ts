@@ -439,6 +439,41 @@ function buildPrompts(
       return templates[index % templates.length]
     }),
     {
+      heading: '台灣50 季線支撐回調排行',
+      subheading: 'Stockdata 量化篩選回測季線具支撐潛力標的',
+      message: '幫我查 Stockdata 台灣50 的季線支撐回調（ma-pullback）排行'
+    },
+    {
+      heading: 'AI 三模型同步看漲排行',
+      subheading: 'TimesFM / Timestral / Chronos-2 多模型共識看多榜單',
+      message: '幫我查 Stockdata 的 tri-bullish 三模型同步看漲排行'
+    },
+    {
+      heading: 'Chronos-2 時序模型看漲排行',
+      subheading: 'AI 時序基礎模型最新短中期看漲潛力股',
+      message: '幫我查 Stockdata 的 chronos2-bullish 看漲排行'
+    },
+    {
+      heading: '市場宏觀風險 Regime 與建議曝險',
+      subheading: '查看 VIX、總經狀態與系統建議持股水位',
+      message: '幫我查 Stockdata 目前的市場宏觀風險 regime 與建議曝險'
+    },
+    {
+      heading: '原油、黃金期貨與美元台幣、美債 ETF',
+      subheading: '一次看 CL=F、GC=F、TWD=X 與 00679B 跨資產動態',
+      message: '幫我看 CL=F 原油期貨、GC=F 黃金期貨、TWD=X 美元台幣，還有 00679B 的走勢與資訊'
+    },
+    {
+      heading: '16 位投資大師圓桌會議：台積電 (2330)',
+      subheading: '巴菲特、蒙格、木頭姐等 16 位大師結合量化與 K 線形態辯論',
+      message: '請用 16 位投資大師和圓桌會議分析 2330 台積電'
+    },
+    {
+      heading: '台積電 (2330) 最新新聞與法說重點',
+      subheading: '即時彙整重大財經消息、法說會簡報與指引',
+      message: '幫我搜尋 2330 台積電最新財經新聞與法說會重點'
+    },
+    {
       heading: '今日美股市場板塊熱力圖',
       subheading: '查看 S&P 500 各產業漲跌與板塊輪動',
       message: '幫我顯示美股市場熱力圖'
@@ -509,6 +544,36 @@ function buildPrompts(
       ]
       return templates[index % templates.length]
     }),
+    {
+      heading: 'Taiwan 50 MA-Pullback Quant Ranking',
+      subheading: 'Stockdata quarterly moving-average support pullback picks',
+      message: 'Show me Stockdata Taiwan 50 ma-pullback ranking'
+    },
+    {
+      heading: 'Tri-Bullish Multi-Model Consensus',
+      subheading: 'Stocks rated bullish across 3 time-series foundation models',
+      message: 'Show me Stockdata tri-bullish consensus ranking'
+    },
+    {
+      heading: 'Chronos-2 Bullish Forecast Ranking',
+      subheading: 'Top bullish candidates from the Chronos-2 foundation model',
+      message: 'Show me Stockdata chronos2-bullish ranking'
+    },
+    {
+      heading: 'Macro Risk Regime & Suggested Exposure',
+      subheading: 'VIX regime, market state and systematic exposure guidance',
+      message: 'Show me Stockdata current macro risk regime and suggested exposure'
+    },
+    {
+      heading: 'Crude Oil, Gold Futures, USD/TWD & Bond ETF',
+      subheading: 'Cross-asset check for CL=F, GC=F, TWD=X and 00679B',
+      message: 'Check trends and market info for CL=F crude oil, GC=F gold, TWD=X FX, and 00679B'
+    },
+    {
+      heading: '16 Legend Investors Roundtable: TSMC (2330)',
+      subheading: 'Buffett, Munger, Cathie Wood & quant models debate TSMC',
+      message: 'Run the 16 legend investors roundtable analysis for TSMC (2330)'
+    },
     {
       heading: 'US sector performance heatmap',
       subheading: "S&P 500 industry heatmap and sector rotation",
