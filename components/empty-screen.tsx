@@ -115,8 +115,38 @@ const DEFAULT_PROMPTS_ZH: ExampleMessage[] = [
   },
   {
     heading: 'AI 三模型同步看漲排行',
-    subheading: 'TimesFM / Timestral / Chronos-2 多模型共識看多榜單',
+    subheading: 'TimesFM / Timestral / MOIRAI-2 / Chronos-2 / Kronos 多模型共識',
     message: '幫我查 Stockdata 的 tri-bullish 三模型同步看漲排行'
+  },
+  {
+    heading: 'TimesFM 3.0 時序模型看漲排行',
+    subheading: 'Google TimesFM 基礎模型最新看漲潛力股',
+    message: '幫我查 Stockdata 的 timesfm-bullish 看漲排行'
+  },
+  {
+    heading: 'Timestral 時序模型看漲排行',
+    subheading: 'Timestral 基礎模型最新看漲潛力股',
+    message: '幫我查 Stockdata 的 timestral-bullish 看漲排行'
+  },
+  {
+    heading: 'MOIRAI-2 時序模型看漲排行',
+    subheading: 'Salesforce MOIRAI-2 基礎模型最新看漲潛力股',
+    message: '幫我查 Stockdata 的 moirai-bullish 看漲排行'
+  },
+  {
+    heading: 'Chronos-2 時序模型看漲排行',
+    subheading: 'Amazon Chronos-2 基礎模型最新看漲潛力股',
+    message: '幫我查 Stockdata 的 chronos2-bullish 看漲排行'
+  },
+  {
+    heading: 'Kronos 時序模型看漲排行',
+    subheading: 'Kronos K 線基礎模型最新看漲潛力股',
+    message: '幫我查 Stockdata 的 kronos-bullish 看漲排行'
+  },
+  {
+    heading: 'Regime 共識排行與建議曝險',
+    subheading: '依當前市場 Regime 動態加權之多模型共識與建議持股水位',
+    message: '幫我查 Stockdata 的 regime-consensus 共識排行'
   },
   {
     heading: '16 位投資大師圓桌會議：台積電 (2330)',
@@ -132,11 +162,6 @@ const DEFAULT_PROMPTS_ZH: ExampleMessage[] = [
     heading: '原油、黃金期貨與美元台幣、美債 ETF',
     subheading: '一次看 CL=F、GC=F、TWD=X 與 00679B 跨資產動態',
     message: '幫我看 CL=F 原油期貨、GC=F 黃金期貨、TWD=X 美元台幣，還有 00679B 的走勢與資訊'
-  },
-  {
-    heading: 'Chronos-2 時序模型看漲排行',
-    subheading: 'AI 時序基礎模型最新短中期看漲潛力股',
-    message: '幫我查 Stockdata 的 chronos2-bullish 看漲排行'
   },
   {
     heading: '市場宏觀風險 Regime 與建議曝險',
@@ -199,8 +224,38 @@ const DEFAULT_PROMPTS_EN: ExampleMessage[] = [
   },
   {
     heading: 'Tri-Bullish Multi-Model Consensus',
-    subheading: 'Stocks rated bullish across 3 time-series foundation models',
+    subheading: 'Consensus bullish picks across 5 time-series foundation models',
     message: 'Show me Stockdata tri-bullish consensus ranking'
+  },
+  {
+    heading: 'TimesFM 3.0 Bullish Ranking',
+    subheading: 'Top bullish candidates from Google TimesFM',
+    message: 'Show me Stockdata timesfm-bullish ranking'
+  },
+  {
+    heading: 'Timestral Bullish Ranking',
+    subheading: 'Top bullish candidates from Timestral foundation model',
+    message: 'Show me Stockdata timestral-bullish ranking'
+  },
+  {
+    heading: 'MOIRAI-2 Bullish Ranking',
+    subheading: 'Top bullish candidates from Salesforce MOIRAI-2',
+    message: 'Show me Stockdata moirai-bullish ranking'
+  },
+  {
+    heading: 'Chronos-2 Bullish Ranking',
+    subheading: 'Top bullish candidates from Amazon Chronos-2',
+    message: 'Show me Stockdata chronos2-bullish ranking'
+  },
+  {
+    heading: 'Kronos Bullish Ranking',
+    subheading: 'Top bullish candidates from Kronos candlestick foundation model',
+    message: 'Show me Stockdata kronos-bullish ranking'
+  },
+  {
+    heading: 'Regime-Consensus Quant Ranking',
+    subheading: 'Regime-weighted multi-model consensus leaderboard',
+    message: 'Show me Stockdata regime-consensus ranking'
   },
   {
     heading: '16 Legend Investors Roundtable: TSMC (2330)',
@@ -211,11 +266,6 @@ const DEFAULT_PROMPTS_EN: ExampleMessage[] = [
     heading: 'Crude Oil, Gold Futures, USD/TWD & Bond ETF',
     subheading: 'Cross-asset check for CL=F, GC=F, TWD=X and 00679B',
     message: 'Check trends and market info for CL=F crude oil, GC=F gold, TWD=X FX, and 00679B'
-  },
-  {
-    heading: 'Chronos-2 Bullish Forecast Ranking',
-    subheading: 'Top bullish candidates from the Chronos-2 foundation model',
-    message: 'Show me Stockdata chronos2-bullish ranking'
   },
   {
     heading: 'Macro Risk Regime & Suggested Exposure',
