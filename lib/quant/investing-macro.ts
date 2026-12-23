@@ -144,10 +144,31 @@ function parseEconomicEvents(text: string): EconomicCalendarEvent[] {
   return events
 }
 
+// Anti-thundering-herd Singleflight + 5-minute TTL cache (with stale fallback) for Investing.com macro dashboard
+const MACRO_CACHE_TTL_MS = 5 * 60 * 1000
+let macroCacheEntry: { data: GlobalMacroDashboardResult; fetchedAt: number } | null = null
+let macroInFlight: Promise<GlobalMacroDashboardResult> | null = null
+
 /**
- * Fetch and parse real-time global macro data & economic calendar from Investing.com via 2MD
+ * Fetch and parse real-time global macro data & economic calendar from Investing.com via 2MD.
+ * Uses Singleflight coalescing + 5m TTL cache so concurrent requests never stampede 2MD.
  */
 export async function fetchGlobalMacroDashboard(): Promise<GlobalMacroDashboardResult> {
+  const now = Date.now()
+  if (macroCacheEntry && now - macroCacheEntry.fetchedAt < MACRO_CACHE_TTL_MS) {
+    return macroCacheEntry.data
+  }
+  if (macroInFlight) {
+    return macroInFlight
+  }
+
+  macroInFlight = _fetchGlobalMacroDashboardFresh().finally(() => {
+    macroInFlight = null
+  })
+  return macroInFlight
+}
+
+async function _fetchGlobalMacroDashboardFresh(): Promise<GlobalMacroDashboardResult> {
   const asOfDate = new Date().toLocaleDateString('zh-TW', {
     timeZone: 'Asia/Taipei',
     year: 'numeric',
@@ -158,7 +179,7 @@ export async function fetchGlobalMacroDashboard(): Promise<GlobalMacroDashboardR
   })
 
   try {
-    const rawMarkdown = await readUrl2MD('www.investing.com/', 3500)
+    const rawMarkdown = await readUrl2MD('www.investing.com/', 12000)
     if (rawMarkdown && rawMarkdown.length > 500) {
       const economicEvents = parseEconomicEvents(rawMarkdown)
 
@@ -243,7 +264,7 @@ export async function fetchGlobalMacroDashboard(): Promise<GlobalMacroDashboardR
         summaryText = `美股期指走弱（S&P 500 期貨 ${spFuture?.changePercent || '-0%'}），VIX 避險買盤推升，資金轉向防禦。`
       }
 
-      return {
+      const liveResult: GlobalMacroDashboardResult = {
         asOfDate,
         source: 'Investing.com (via 2MD Fast Reader)',
         economicEvents: economicEvents.length > 0 ? economicEvents : getFallbackEconomicEvents(),
@@ -251,13 +272,22 @@ export async function fetchGlobalMacroDashboard(): Promise<GlobalMacroDashboardR
         bondYields: bondYields.length > 0 ? bondYields : getFallbackBondYields(),
         commodities: commodities.length > 0 ? commodities : getFallbackCommodities(),
         majorIndices: majorIndices.length > 0 ? majorIndices : [],
-        dollarIndex: dollarIndex || { name: 'Dollar Index (DXY)', last: '98.97', changePercent: '+0.09%' },
-        crypto: crypto.length > 0 ? crypto : [{ name: 'Bitcoin (BTC)', last: '80,724.5', changePercent: '+3.75%' }],
+        dollarIndex: dollarIndex || { name: 'Dollar Index (DXY)', last: '—' },
+        crypto: crypto.length > 0 ? crypto : [],
         sentimentSummary: { bias, summaryText }
       }
+      if (economicEvents.length > 0 || indicesFutures.length > 0 || bondYields.length > 0) {
+        macroCacheEntry = { data: liveResult, fetchedAt: Date.now() }
+      }
+      return liveResult
     }
   } catch (err) {
     console.warn('[fetchGlobalMacroDashboard] 2MD extraction failed, using resilient fallback:', err)
+  }
+
+  // Stale-While-Revalidate rescue: if we have a recent cached snapshot, return it instead of empty cards
+  if (macroCacheEntry) {
+    return macroCacheEntry.data
   }
 
   // Resilient fallback baseline if 2MD is unreachable
@@ -269,8 +299,8 @@ export async function fetchGlobalMacroDashboard(): Promise<GlobalMacroDashboardR
     bondYields: getFallbackBondYields(),
     commodities: getFallbackCommodities(),
     majorIndices: [],
-    dollarIndex: { name: 'Dollar Index (DXY)', last: '98.97', changePercent: '+0.09%' },
-    crypto: [{ name: 'Bitcoin (BTC)', last: '80,724.5', changePercent: '+3.75%' }],
+    dollarIndex: undefined,
+    crypto: [],
     sentimentSummary: {
       bias: 'Neutral',
       summaryText: '數據連線備援中，市場目前緊盯主要央行利率決策與美國非農就業報告。'

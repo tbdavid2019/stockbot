@@ -1,6 +1,8 @@
 /**
  * 2MD Live Financial, Web Search & Document/PDF Engine for stockbot
- * Prioritizes Primary (https://2md.david888.com) and falls back to Backups (2md.glsoft.ai, create360.ai).
+ * Prioritizes Primary (https://2md.david888.com) and falls back to Backup (https://2md.glsoft.ai).
+ * Protected by Singleflight request coalescing, Bounded LRU TTL Cache, Stale-While-Revalidate,
+ * Circuit Breaker, and jittered fallback to prevent thundering-herd spikes.
  */
 
 export interface TwoMDResultItem {
@@ -21,9 +23,8 @@ export interface ParsedDocumentResult {
 
 const ENDPOINTS = [
   process.env.TWOMD_PRIMARY_URL || 'https://2md.david888.com',
-  process.env.TWOMD_BACKUP1_URL || 'https://2md.glsoft.ai',
-  process.env.TWOMD_BACKUP2_URL || 'https://create360.ai'
-]
+  process.env.TWOMD_BACKUP1_URL || 'https://2md.glsoft.ai'
+].filter((url, idx, arr) => Boolean(url) && arr.indexOf(url) === idx)
 
 // In-flight Singleflight deduplication maps to prevent thundering herd
 const inFlightSearch = new Map<string, Promise<TwoMDResultItem[]>>()

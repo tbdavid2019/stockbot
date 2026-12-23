@@ -25,6 +25,9 @@
   - **完全取消頂部 Header 橫列**：釋放 100% 頂部垂直空間，不再浪費上方區域。
   - **常駐可收合左側欄（Desktop 預設展開，與右側畫面完全並行可同時操作，無遮罩阻擋）**：頂部整合 `888 StockBot` Logo、放大鏡搜尋鈕（`🔍`）與收合按鈕（收合後於左上角顯示懸浮展開鈕）；欄內提供「`+ 新對話`」、「`法說會總覽 MOPS`」、「`保存目前對話`」、可搜尋之已保存對話列表（支援改名／複製／刪除）與底部「`金鑰與模型設定 (BYOK)`」。
   - **共用底部 Footer 整合全部開關**：將「`隱藏／顯示跑馬燈`」、「`自備金鑰 (BYOK)`」、「`紅漲/綠漲`」、「`繁中/EN`」、「`寬版/窄版`」與深淺色主題切換整合於底部輸入區下方，並以 `--sidebar-offset` 動態對齊右側主畫面寬度；移除「僅供參考」贅詞，將 `david888.com` 與 `oli-™股靈精怪` 連結移至左側欄左下角。
+- **徹底清除 `create360.ai` 2MD 舊節點並修復總經日曆超時與防驚群快取**（[`lib/2md.ts`](lib/2md.ts), [`lib/quant/investing-macro.ts`](lib/quant/investing-macro.ts), [`.env.example`](.env.example)）：
+  - 2MD 端點嚴格統一為 `https://2md.david888.com`（主力）＋ `https://2md.glsoft.ai`（備援），徹底移除 `2md.aiurl.tw` 與 `create360.ai`。
+  - 修復 `fetchGlobalMacroDashboard()` 先前誤設 `3500ms` 超時導致 `Investing.com` 實時頁面（約 7s）全數超時回空陣列的問題（調升至 `12000ms`），並加上 **Singleflight 併發合併＋5 分鐘 TTL 快取＋Stale-While-Revalidate 救援**，防止多使用者同時刷新引發驚群效應（Thundering Herd）。
 
 ---
 
