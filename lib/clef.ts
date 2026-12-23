@@ -161,10 +161,8 @@ export interface SystemOneOptions {
 }
 
 function getEndpoints(options?: SystemOneOptions): ClefEndpointConfig[] {
-  const primaryUrl =
-    process.env.CLEF_PRIMARY_URL || 'https://clef.create360.ai/v1/systemone'
-  const fallback2Url =
-    process.env.CLEF_FALLBACK_2_URL || 'https://clef.aiurl.tw/v1/systemone'
+  const primaryUrl = (process.env.CLEF_PRIMARY_URL || '').trim()
+  const fallback2Url = (process.env.CLEF_FALLBACK_2_URL || '').trim()
 
   // Fallback 3 (Jev / TypeSafe)
   const typesafeApiKey =
@@ -191,19 +189,25 @@ function getEndpoints(options?: SystemOneOptions): ClefEndpointConfig[] {
     process.env.OPENAI_DECISIONS_MODEL ||
     'gpt-6-luna'
 
-  return [
-    {
-      name: 'Primary (create360)',
+  const list: ClefEndpointConfig[] = []
+  if (primaryUrl) {
+    list.push({
+      name: 'Primary (Custom Clef)',
       url: primaryUrl,
       timeoutMs: Number(process.env.CLEF_PRIMARY_TIMEOUT_MS) || 1200,
       type: 'systemone'
-    },
-    {
-      name: 'Fallback 2 (aiurl)',
+    })
+  }
+  if (fallback2Url) {
+    list.push({
+      name: 'Fallback 2 (Custom Clef)',
       url: fallback2Url,
       timeoutMs: Number(process.env.CLEF_FALLBACK_TIMEOUT_MS) || 2500,
       type: 'systemone'
-    },
+    })
+  }
+
+  list.push(
     {
       name: 'Fallback 3 (jev/typesafe)',
       url: fallback3Url,
@@ -222,7 +226,9 @@ function getEndpoints(options?: SystemOneOptions): ClefEndpointConfig[] {
       authHeader: openAiApiKey ? `Bearer ${openAiApiKey}` : undefined,
       skipIfNoAuth: !openAiApiKey
     }
-  ]
+  )
+
+  return list
 }
 
 export function formatOpenAiInput(state: any): string {

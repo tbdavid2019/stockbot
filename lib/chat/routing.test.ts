@@ -7,6 +7,8 @@ import {
 } from './routing.ts'
 import { _resetClefStateForTests } from '../clef.ts'
 
+process.env.CLEF_PRIMARY_URL = 'https://mock-clef-primary.test/v1/systemone'
+
 const originalFetch = globalThis.fetch
 
 function restoreFetch() {

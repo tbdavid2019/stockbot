@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { evaluateSystemOne, _resetClefStateForTests } from './clef.ts'
 
+process.env.CLEF_PRIMARY_URL = 'https://mock-clef-primary.test/v1/systemone'
+process.env.CLEF_FALLBACK_2_URL = 'https://mock-clef-backup.test/v1/systemone'
+
 const originalFetch = globalThis.fetch
 
 function restoreFetch() {
@@ -143,7 +146,7 @@ test('Clef System One fails over to secondary endpoint when primary fails', asyn
   globalThis.fetch = (async (url: string | URL) => {
     const urlStr = String(url)
     calledUrls.push(urlStr)
-    if (urlStr.includes('create360')) {
+    if (urlStr.includes('mock-clef-primary')) {
       throw new Error('Primary network failure')
     }
     return {
@@ -167,8 +170,8 @@ test('Clef System One fails over to secondary endpoint when primary fails', asyn
 
   assert.ok(res)
   assert.ok(calledUrls.length >= 2, 'Should have called primary and then fallback')
-  assert.ok(calledUrls[0].includes('create360'))
-  assert.ok(calledUrls[1].includes('aiurl.tw'))
+  assert.ok(calledUrls[0].includes('mock-clef-primary'))
+  assert.ok(calledUrls[1].includes('mock-clef-backup'))
 })
 
 test('Clef System One fails over through 4-tier chain to OpenAI Decisions', async (t) => {
