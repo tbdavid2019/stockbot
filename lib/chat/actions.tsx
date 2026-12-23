@@ -423,19 +423,111 @@ async function submitUserMessage(content: string, userApiKey?: string) {
     }
   }
 
-  // Bound routing failover. Unbounded provider loops can exceed the Server
-  // Action lifetime even when each individual provider eventually times out.
-  const candidates = getProviderCandidates(userApiKey).slice(0, 2)
+  // Bound routing failover. Pass a transparent failover fetch into streamUI so
+  // HTTP 4xx/5xx or network errors inside the async RSC stream automatically
+  // fail over to backup providers instead of crashing the Next.js RSC stream.
+  const candidates = getProviderCandidates(userApiKey).slice(0, 3)
   let lastError: any = null
   const failedCandidates: Array<{ name: string; error: string; isQuota: boolean; isAuth: boolean }> = []
 
-  for (const candidate of candidates) {
+  const failoverFetch: typeof fetch = async (input, init) => {
+    const rawUrl =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url
+    const primaryBase = (candidates[0]?.baseURL || '').replace(/\/+$/, '')
+    const suffix = primaryBase && rawUrl.startsWith(primaryBase)
+      ? rawUrl.slice(primaryBase.length)
+      : '/chat/completions'
+
+    let parsedBody: Record<string, unknown> | null = null
+    if (typeof init?.body === 'string') {
+      try {
+        parsedBody = JSON.parse(init.body)
+      } catch {
+        parsedBody = null
+      }
+    }
+
+    const errors: string[] = []
+    for (const cand of candidates) {
+      const targetUrl = `${cand.baseURL.replace(/\/+$/, '')}${suffix}`
+      const headers = new Headers(init?.headers || {})
+      headers.set('Authorization', `Bearer ${cand.apiKey}`)
+      const fetcher = cand.isByok ? safeProviderFetch : fetch
+
+      const attempts: Array<Record<string, unknown> | null> = parsedBody
+        ? [
+            { ...parsedBody, model: cand.toolModel },
+            ...(parsedBody.tool_choice && typeof parsedBody.tool_choice === 'object'
+              ? [{ ...parsedBody, model: cand.toolModel, tool_choice: 'auto' }]
+              : [])
+          ]
+        : [null]
+
+      for (const bodyObj of attempts) {
+        try {
+          const resp = await fetcher(targetUrl, {
+            ...init,
+            headers,
+            body: bodyObj ? JSON.stringify(bodyObj) : init?.body
+          })
+          if (resp.ok) {
+            return resp
+          }
+          const errText = await resp.text().catch(() => '')
+          const cleanErr = redactApiErrorMessage(
+            `HTTP ${resp.status} ${errText.slice(0, 180)}`,
+            cand.apiKey
+          )
+          console.warn(`[StreamUI Failover] ${cand.name} failed: ${cleanErr}`)
+          errors.push(`${cand.name}: ${cleanErr}`)
+          if (resp.status !== 400) break
+        } catch (err: any) {
+          const cleanErr = redactApiErrorMessage(err?.message || String(err), cand.apiKey)
+          console.warn(`[StreamUI Failover] ${cand.name} error: ${cleanErr}`)
+          errors.push(`${cand.name}: ${cleanErr}`)
+          break
+        }
+      }
+    }
+
+    const fallbackMsg = `⚠️ AI 對話模型通道暫時無法取得回應（已嘗試 ${candidates.length} 組備援通道）：\n${errors
+      .slice(0, 3)
+      .map(e => `- ${e}`)
+      .join('\n')}\n\n您可以點擊右上角填入自備金鑰（BYOK，伺服器不留存）或稍後重試。`
+    const created = Math.floor(Date.now() / 1000)
+    const modelId = candidates[0]?.toolModel || 'fallback'
+    const sseBody =
+      `data: ${JSON.stringify({
+        id: 'chatcmpl-failover-notice',
+        object: 'chat.completion.chunk',
+        created,
+        model: modelId,
+        choices: [{ index: 0, delta: { role: 'assistant', content: fallbackMsg }, finish_reason: null }]
+      })}\n\n` +
+      `data: ${JSON.stringify({
+        id: 'chatcmpl-failover-notice',
+        object: 'chat.completion.chunk',
+        created,
+        model: modelId,
+        choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
+      })}\n\ndata: [DONE]\n\n`
+    return new Response(sseBody, {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream; charset=utf-8' }
+    })
+  }
+
+  for (const candidate of candidates.slice(0, 1)) {
     try {
       const client = createOpenAICompatible({
         name: 'stockbotModelProvider',
         baseURL: candidate.baseURL,
         apiKey: candidate.apiKey,
-        ...(candidate.isByok ? { fetch: safeProviderFetch } : {})
+        fetch: failoverFetch
       })
 
       const result = await streamUI({

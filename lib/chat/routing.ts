@@ -76,7 +76,17 @@ export function extractExplicitTicker(text: string): string | undefined {
   const bracketed = text.match(
     /[（(]\s*([A-Z]{1,6}(?:[.-][A-Z0-9]+)?|\d{4,6})\s*[）)]/i
   )?.[1]
-  if (bracketed) return bracketed.toUpperCase()
+  if (bracketed) {
+    const upperBracketed = bracketed.toUpperCase()
+    if (
+      !NON_TICKER_WORDS.has(upperBracketed) &&
+      !/^(?:MA-PULLBACK|TRI-BULLISH|DUAL-BULLISH|DUAL-BEARISH|REGIME-CONSENSUS|TIMESFM|TIMESTRAL|MOIRAI|CHRONOS2|KRONOS)/i.test(
+        upperBracketed
+      )
+    ) {
+      return upperBracketed
+    }
+  }
 
   const cashtag = text.match(/\$([A-Z]{1,6}(?:[.-][A-Z0-9]+)?)\b/i)?.[1]
   if (cashtag) return cashtag.toUpperCase()
@@ -241,7 +251,7 @@ export function inferDeterministicTool(
     return 'showMacroRiskRegime'
   }
   if (
-    /TimesFM|LSTM|玄鐵|共振|預測排行|預測軌跡|模型選股|批次快照|top picks|forecast ranking/i.test(
+    /TimesFM|Timestral|MOIRAI|Chronos2?|Kronos|LSTM|玄鐵|季線支撐|ma[-_ ]?pullback|tri[-_ ]?bullish|dual[-_ ]?(?:bullish|bearish)|regime[-_ ]?consensus|共振|預測排行|看漲排行|看跌排行|預測軌跡|模型選股|批次快照|top picks|forecast ranking/i.test(
       content
     )
   ) {
