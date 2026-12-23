@@ -1,4 +1,5 @@
 import type { ValuationResult } from '@/lib/quant/valuation'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 
 interface Props {
   symbol: string
@@ -29,7 +30,7 @@ export function CompanyValuationCard({ symbol, price, data }: Props) {
         <div className="text-right">
           <p className="text-xs sm:text-sm font-medium text-muted-foreground">綜合合理價</p>
           <p className="text-xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-            {money(data.blendedFairValue)}
+            <AnimatedNumber value={data.blendedFairValue} prefix="$" format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
           </p>
           <p className="mt-0.5 text-xs sm:text-sm font-semibold">
             {percent(data.impliedUpsideDownside)} vs {money(price)}
@@ -40,7 +41,7 @@ export function CompanyValuationCard({ symbol, price, data }: Props) {
         <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/80">
           <p className="text-xs sm:text-sm font-semibold text-muted-foreground">DCF 內在股價</p>
           <p className="my-1.5 font-mono text-xl sm:text-3xl font-extrabold tracking-tight">
-            {money(data.dcf?.sharePrice)}
+            <AnimatedNumber value={data.dcf?.sharePrice} prefix="$" format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             5 年 FCFF · β {data.capm.beta.toFixed(2)}
@@ -50,7 +51,7 @@ export function CompanyValuationCard({ symbol, price, data }: Props) {
         <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/80">
           <p className="text-xs sm:text-sm font-semibold text-muted-foreground">同業倍數中位數</p>
           <p className="my-1.5 font-mono text-xl sm:text-3xl font-extrabold tracking-tight">
-            {money(data.peers.blendedValue)}
+            <AnimatedNumber value={data.peers.blendedValue} prefix="$" format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {data.peers.multiplesUsed.join(' · ') || '同業資料待補充'}
@@ -59,7 +60,7 @@ export function CompanyValuationCard({ symbol, price, data }: Props) {
         <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/80">
           <p className="text-xs sm:text-sm font-semibold text-muted-foreground">加權平均資本成本</p>
           <p className="my-1.5 font-mono text-xl sm:text-3xl font-extrabold tracking-tight">
-            WACC {(data.capm.wacc * 100).toFixed(2)}%
+            WACC <AnimatedNumber value={data.capm.wacc * 100} suffix="%" format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             CAPM 股權成本 {(data.capm.costOfEquity * 100).toFixed(2)}%

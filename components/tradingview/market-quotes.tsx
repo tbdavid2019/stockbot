@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { usePriceColor } from '@/lib/hooks/use-price-color'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 
 export interface MarketQuote {
   symbol: string
@@ -140,17 +141,31 @@ export function MarketQuotes({
                   ({quote.symbol})
                 </span>
                 <span className="font-mono font-bold tabular-nums text-foreground">
-                  {quote.price
-                    ? `${quote.market === 'TW' ? 'NT$' : '$'}${Number(quote.price).toLocaleString('en-US', {
+                  {quote.price ? (
+                    <AnimatedNumber
+                      value={Number(quote.price)}
+                      prefix={quote.market === 'TW' ? 'NT$' : '$'}
+                      format={{
                         minimumFractionDigits: quote.market === 'TW' ? 0 : 2,
                         maximumFractionDigits: 2
-                      })}`
-                    : '—'}
+                      }}
+                    />
+                  ) : (
+                    '—'
+                  )}
                 </span>
                 {hasChange && (
                   <span className={`font-mono text-xs font-semibold tabular-nums ${getChangeTextClass(pct)}`}>
-                    {getDirectionGlyph(pct)} {pct > 0 ? '+' : ''}
-                    {pct.toFixed(2)}%
+                    {getDirectionGlyph(pct)}{' '}
+                    <AnimatedNumber
+                      value={pct}
+                      suffix="%"
+                      format={{
+                        signDisplay: 'exceptZero',
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                      }}
+                    />
                   </span>
                 )}
               </button>

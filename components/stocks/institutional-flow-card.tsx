@@ -3,6 +3,7 @@
 import type { InstitutionalFlowResult } from '@/lib/quant/institutional'
 import { usePriceColor } from '@/lib/hooks/use-price-color'
 import { Sparkles, Building2, Landmark, Briefcase } from 'lucide-react'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 
 interface Props {
   symbol: string
@@ -63,7 +64,8 @@ export function InstitutionalFlowCard({ data }: Props) {
             <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground">
               今日合計：
               <span className={`text-sm sm:text-base ml-1 font-mono ${volumeClass(data.today.totalNet)}`}>
-                {getDirectionGlyph(data.today.totalNet)} {formatLots(data.today.totalNet)}
+                {getDirectionGlyph(data.today.totalNet)}{' '}
+                <AnimatedNumber value={data.today.totalNet} suffix=" 張" format={{ signDisplay: 'exceptZero', maximumFractionDigits: 0 }} />
               </span>
             </p>
           )}
@@ -86,7 +88,8 @@ export function InstitutionalFlowCard({ data }: Props) {
               )}
             </div>
             <p className={`my-2 font-mono text-2xl sm:text-3xl font-extrabold tracking-tight ${volumeClass(data.today.foreignNet)}`}>
-              {getDirectionGlyph(data.today.foreignNet)} {formatLots(data.today.foreignNet)}
+              {getDirectionGlyph(data.today.foreignNet)}{' '}
+              <AnimatedNumber value={data.today.foreignNet} suffix=" 張" format={{ signDisplay: 'exceptZero', maximumFractionDigits: 0 }} />
             </p>
             <div className="mt-2.5 flex justify-between text-xs sm:text-sm text-muted-foreground">
               <span>5 日累計:</span>
@@ -118,7 +121,8 @@ export function InstitutionalFlowCard({ data }: Props) {
               )}
             </div>
             <p className={`my-2 font-mono text-2xl sm:text-3xl font-extrabold tracking-tight ${volumeClass(data.today.trustNet)}`}>
-              {getDirectionGlyph(data.today.trustNet)} {formatLots(data.today.trustNet)}
+              {getDirectionGlyph(data.today.trustNet)}{' '}
+              <AnimatedNumber value={data.today.trustNet} suffix=" 張" format={{ signDisplay: 'exceptZero', maximumFractionDigits: 0 }} />
             </p>
             <div className="mt-2.5 flex justify-between text-xs sm:text-sm text-muted-foreground">
               <span>5 日累計:</span>
@@ -148,7 +152,8 @@ export function InstitutionalFlowCard({ data }: Props) {
               <span className="text-xs text-muted-foreground">自行 + 避險</span>
             </div>
             <p className={`my-2 font-mono text-2xl sm:text-3xl font-extrabold tracking-tight ${volumeClass(data.today.dealerNet)}`}>
-              {getDirectionGlyph(data.today.dealerNet)} {formatLots(data.today.dealerNet)}
+              {getDirectionGlyph(data.today.dealerNet)}{' '}
+              <AnimatedNumber value={data.today.dealerNet} suffix=" 張" format={{ signDisplay: 'exceptZero', maximumFractionDigits: 0 }} />
             </p>
             <div className="mt-2.5 flex justify-between text-xs sm:text-sm text-muted-foreground">
               <span>5 日累計:</span>

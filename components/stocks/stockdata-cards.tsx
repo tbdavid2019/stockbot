@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import type { StockdataRecord, StockdataResult } from '@/lib/stockdata/types'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 
 function display(value: unknown) {
   if (value === null || value === undefined || value === '') return '—'
@@ -142,8 +143,26 @@ export function CompanyProfileCard({ result, ticker }: { result: StockdataResult
 export function MacroRiskRegimeCard({ result }: { result: StockdataResult<unknown> }) {
   const data = result.data && typeof result.data === 'object' ? result.data as StockdataRecord : undefined
   const exposure = typeof data?.exposure === 'number' && data.exposure >= 0 && data.exposure <= 1 ? data.exposure : undefined
+  const vixNum = typeof data?.vix === 'number' ? data.vix : Number(data?.vix)
   return <ResultShell title="Stockdata 市場宏觀風險 Regime" result={result} disclaimer="曝險比例是上游風控模型輸出，不代表個人化投資建議。">
-    <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl bg-slate-50 p-4 dark:bg-zinc-900"><p className="text-xs text-muted-foreground">Regime</p><p className="mt-1 text-lg font-bold">{display(data?.regime_name)}</p></div><div className="rounded-xl bg-slate-50 p-4 dark:bg-zinc-900"><p className="text-xs text-muted-foreground">建議曝險</p><p className="mt-1 font-mono text-2xl font-bold">{exposure === undefined ? '—' : `${(exposure * 100).toFixed(0)}%`}</p></div><div className="rounded-xl bg-slate-50 p-4 dark:bg-zinc-900"><p className="text-xs text-muted-foreground">VIX</p><p className="mt-1 font-mono text-2xl font-bold">{display(data?.vix)}</p></div></div>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <div className="rounded-xl bg-slate-50 p-4 dark:bg-zinc-900">
+        <p className="text-xs text-muted-foreground">Regime</p>
+        <p className="mt-1 text-lg font-bold">{display(data?.regime_name)}</p>
+      </div>
+      <div className="rounded-xl bg-slate-50 p-4 dark:bg-zinc-900">
+        <p className="text-xs text-muted-foreground">建議曝險</p>
+        <p className="mt-1 font-mono text-2xl font-bold">
+          <AnimatedNumber value={exposure === undefined ? null : exposure * 100} suffix="%" format={{ maximumFractionDigits: 0 }} />
+        </p>
+      </div>
+      <div className="rounded-xl bg-slate-50 p-4 dark:bg-zinc-900">
+        <p className="text-xs text-muted-foreground">VIX</p>
+        <p className="mt-1 font-mono text-2xl font-bold">
+          <AnimatedNumber value={Number.isFinite(vixNum) ? vixNum : null} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
+        </p>
+      </div>
+    </div>
     <div className="mt-3"><GenericRows result={result} fallback="目前沒有可核實的宏觀 regime。" /></div>
   </ResultShell>
 }
