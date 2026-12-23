@@ -27,7 +27,7 @@
   - **共用底部 Footer 整合全部開關**：將「`隱藏／顯示跑馬燈`」、「`自備金鑰 (BYOK)`」、「`紅漲/綠漲`」、「`繁中/EN`」、「`寬版/窄版`」與深淺色主題切換整合於底部輸入區下方，並以 `--sidebar-offset` 動態對齊右側主畫面寬度；移除「僅供參考」贅詞，將 `david888.com` 與 `oli-™股靈精怪` 連結移至左側欄左下角。
 - **徹底清除 `create360.ai` 2MD 舊節點並修復總經日曆超時與防驚群快取**（[`lib/2md.ts`](lib/2md.ts), [`lib/quant/investing-macro.ts`](lib/quant/investing-macro.ts), [`.env.example`](.env.example)）：
   - 2MD 端點嚴格統一為 `https://2md.david888.com`（主力）＋ `https://2md.glsoft.ai`（備援），徹底移除 `2md.aiurl.tw` 與 `create360.ai`。
-  - 修復 `fetchGlobalMacroDashboard()` 先前誤設 `3500ms` 超時導致 `Investing.com` 實時頁面（約 7s）全數超時回空陣列的問題（調升至 `12000ms`），並加上 **Singleflight 併發合併＋5 分鐘 TTL 快取＋Stale-While-Revalidate 救援**，防止多使用者同時刷新引發驚群效應（Thundering Herd）。
+  - 修復 `fetchGlobalMacroDashboard()`：並行抓取 `www.investing.com/` 與 `www.investing.com/economic-calendar/`（超時調升至 `12000ms`），並升級 `parseEconomicEvents` 直接解析新版經濟日曆表格（實測單次即萃取出 71 筆當日事件含時間、國別、公布值／預期值／前值），搭配 **Singleflight 併發合併＋5 分鐘 TTL 快取＋Stale-While-Revalidate 救援** 防止驚群效應。
 - **移除已失效之 `clef.create360.ai` 與 `clef.aiurl.tw` 預設端點**（[`lib/clef.ts`](lib/clef.ts), [`.env.example`](.env.example)）：取消硬編碼的已下線自架 Clef 預設網址，僅在明確設定環境變數時才啟用，避免每次請求白撞無效 DNS 節點，直接走現役 `api.typesafe.ai` 或 OpenAI Decisions 備援。
 - **補齊 0ms 即時載入轉圈圈與骨架過場動畫**（[`components/stocks/message.tsx`](components/stocks/message.tsx), [`components/prompt-form.tsx`](components/prompt-form.tsx), [`components/empty-screen.tsx`](components/empty-screen.tsx), [`components/stocks/followup-prompts.tsx`](components/stocks/followup-prompts.tsx), [`components/chat-panel.tsx`](components/chat-panel.tsx)）：升級 `SpinnerMessage` 為帶旋轉圖示＋呼吸骨架卡的現代 AI 思考狀態，並於全部 4 個提問入口（主輸入框、首頁卡片、接著問連結、跑馬燈點擊）送出瞬間即刻顯示，徹底消除等待回傳期間畫面一片空白的問題。
 

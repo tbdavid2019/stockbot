@@ -74,16 +74,37 @@ function parseQuoteRow(line: string): MacroQuoteItem | null {
 
 /**
  * Parse Economic Calendar rows from Investing.com markdown
+ * Supports both /economic-calendar/ table format and legacy homepage widget format.
  */
 function parseEconomicEvents(text: string): EconomicCalendarEvent[] {
   const events: EconomicCalendarEvent[] = []
+  const seenKeys = new Set<string>()
   const lines = text.split('\n')
 
   let currentStatus: 'upcoming' | 'released' = 'upcoming'
+  let currentDateLabel = '今日'
   let insideCalendarSection = false
+
+  const highImpactRegex =
+    /CPI|PCE|GDP|Payrolls|NFP|Nonfarm|Fed|Powell|ECB|FOMC|Interest Rate|Rate Decision|Unemployment|Jobless Claims|Retail Sales|PMI|Durable Goods|Building Permits|ISM|PPI|Trade Balance|Inflation|Central Bank/i
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim()
+
+    // Track date separator rows like "| Wednesday, December 23, 2026 |"
+    const dateRowMatch = line.match(
+      /^\|\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s*([A-Za-z]+\s+\d{1,2}),\s*\d{4}\s*\|?$/i
+    )
+    if (dateRowMatch) {
+      currentDateLabel = dateRowMatch[1]
+      insideCalendarSection = true
+      continue
+    }
+
+    if (/\|\s*Time\s*\|\s*Cur\.\s*\|\s*Event\s*\|/i.test(line)) {
+      insideCalendarSection = true
+      continue
+    }
 
     if (line.includes('Upcoming Key Economic Events')) {
       insideCalendarSection = true
@@ -102,46 +123,74 @@ function parseEconomicEvents(text: string): EconomicCalendarEvent[] {
       continue
     }
 
-    if (insideCalendarSection && line.startsWith('|') && line.includes('[')) {
-      const cols = line.split('|').map(c => c.trim()).filter(Boolean)
-      if (cols.length >= 3) {
-        // e.g. | 3h 35m DE | 3h 35m | DE | [German Factory Orders(MoM)(Jul)](...) Act: - Cons: 0.30% Prev.: 3.10% | ...
-        const timeCol = cols[1] || cols[0]
-        const countryCol = cols[2] || ''
-        const eventCol = cols[3] || cols[2] || ''
+    const isCalendarRow =
+      line.startsWith('|') &&
+      (line.includes('investing.com/economic-calendar/') || (insideCalendarSection && line.includes('[')))
 
-        const linkMatch = eventCol.match(/\[([^\]]+)\](?:\(([^)]+)\))?/)
-        if (linkMatch) {
-          const rawTitle = linkMatch[1].trim()
-          const url = linkMatch[2]
+    if (isCalendarRow) {
+      const nonEmptyCols = line.split('|').map(c => c.trim()).filter(Boolean)
+      if (nonEmptyCols.length < 2) continue
 
-          const actMatch = eventCol.match(/Act:\s*([^\s]+)/)
-          const consMatch = eventCol.match(/Cons:\s*([^\s]+)/)
-          const prevMatch = eventCol.match(/Prev\.?:\s*([^\s]+)/)
+      const eventCol = nonEmptyCols.find(c => /\[[^\]]+\]\([^)]+\)/.test(c))
+      if (!eventCol) continue
 
-          const actual = (actMatch && actMatch[1] !== '-') ? actMatch[1] : (cols[5] && cols[5] !== '-' ? cols[5] : undefined)
-          const forecast = (consMatch && consMatch[1] !== '-') ? consMatch[1] : (cols[6] && cols[6] !== '-' ? cols[6] : undefined)
-          const previous = (prevMatch && prevMatch[1] !== '-') ? prevMatch[1] : (cols[7] && cols[7] !== '-' ? cols[7] : undefined)
+      const linkMatch = eventCol.match(/\[([^\]]+)\](?:\(([^)]+)\))?/)
+      if (!linkMatch) continue
 
-          const isHighImpact = /PMI|CPI|NFP|Nonfarm|GDP|Interest Rate|Fed|Powell|ECB|FOMC|Inflation|Payroll/i.test(rawTitle)
+      const rawTitle = linkMatch[1].trim()
+      const url = linkMatch[2]
+      if (!rawTitle || rawTitle.length < 2) continue
 
-          events.push({
-            time: timeCol.replace(/[A-Z]{2}$/, '').trim(),
-            country: countryCol.length <= 4 ? countryCol : 'GLOBAL',
-            event: rawTitle,
-            url,
-            actual,
-            forecast,
-            previous,
-            status: currentStatus,
-            impact: isHighImpact ? 'high' : 'medium'
-          })
-        }
+      const countryCol =
+        nonEmptyCols.find(c => /^[A-Z]{2,3}$/.test(c)) ||
+        nonEmptyCols[0].match(/\b([A-Z]{2})\b/)?.[1] ||
+        'GLOBAL'
+
+      const timeMatch = nonEmptyCols.find(c => /^\d{1,2}:\d{2}$|^\d+h\s*\d*m?$/i.test(c))
+      const timeCol = timeMatch || currentDateLabel
+
+      const actMatch = eventCol.match(/Act:\s*([^\s|]+)/i)
+      const consMatch = eventCol.match(/Cons:\s*([^\s|]+)/i)
+      const prevMatch = eventCol.match(/Prev\.?:\s*([^\s|]+)/i)
+
+      const cleanVal = (v?: string) => {
+        if (!v) return undefined
+        const t = v.trim()
+        return t === '-' || t === '—' || t === '' ? undefined : t
       }
+
+      const actual = cleanVal(actMatch?.[1])
+      const forecast = cleanVal(consMatch?.[1])
+      const previous = cleanVal(prevMatch?.[1])
+
+      const status: 'upcoming' | 'released' = actual ? 'released' : currentStatus
+      const impact: 'high' | 'medium' | 'low' = highImpactRegex.test(rawTitle) ? 'high' : 'medium'
+
+      const dedupeKey = `${countryCol}:${rawTitle}`
+      if (seenKeys.has(dedupeKey)) continue
+      seenKeys.add(dedupeKey)
+
+      events.push({
+        time: timeCol,
+        country: countryCol,
+        event: rawTitle,
+        url,
+        actual,
+        forecast,
+        previous,
+        status,
+        impact
+      })
     }
   }
 
-  return events
+  events.sort((a, b) => {
+    const score = (e: EconomicCalendarEvent) =>
+      (e.country === 'US' ? 4 : 0) + (e.impact === 'high' ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)
+    return score(b) - score(a)
+  })
+
+  return events.slice(0, 30)
 }
 
 // Anti-thundering-herd Singleflight + 5-minute TTL cache (with stale fallback) for Investing.com macro dashboard
@@ -179,9 +228,17 @@ async function _fetchGlobalMacroDashboardFresh(): Promise<GlobalMacroDashboardRe
   })
 
   try {
-    const rawMarkdown = await readUrl2MD('www.investing.com/', 12000)
-    if (rawMarkdown && rawMarkdown.length > 500) {
-      const economicEvents = parseEconomicEvents(rawMarkdown)
+    const [homeRes, calRes] = await Promise.allSettled([
+      readUrl2MD('www.investing.com/', 12000),
+      readUrl2MD('www.investing.com/economic-calendar/', 12000)
+    ])
+    const rawMarkdown = homeRes.status === 'fulfilled' ? homeRes.value : ''
+    const calMarkdown = calRes.status === 'fulfilled' ? calRes.value : ''
+
+    if ((rawMarkdown && rawMarkdown.length > 500) || (calMarkdown && calMarkdown.length > 500)) {
+      const calendarEvents = calMarkdown ? parseEconomicEvents(calMarkdown) : []
+      const economicEvents =
+        calendarEvents.length > 0 ? calendarEvents : parseEconomicEvents(rawMarkdown)
 
       // Section parsing helper
       const extractSectionQuotes = (headingRegex: RegExp, maxItems = 6): MacroQuoteItem[] => {
