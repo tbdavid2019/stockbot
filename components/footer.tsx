@@ -4,7 +4,6 @@ import React from 'react'
 import { KeyRound, TrendingUp, Maximize2, Minimize2, Activity } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { ExternalLink } from '@/components/external-link'
 import { useUserApiKey } from '@/lib/hooks/use-user-api-key'
 import { useLocalStorage } from '@/lib/hooks/use-local-storage'
 import { usePriceColor } from '@/lib/hooks/use-price-color'
@@ -40,34 +39,12 @@ export function FooterText({ className, ...props }: React.ComponentProps<'div'>)
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 px-2 text-center text-xs leading-normal text-muted-foreground',
+        'flex flex-wrap items-center justify-center gap-1.5 px-2 text-center text-xs leading-normal text-muted-foreground',
         className
       )}
       {...props}
     >
-      {/* Credits & Disclaimer */}
-      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-        <span className="inline-flex items-center gap-1">
-          <span>{lang === 'zh' ? '技術提供' : 'Powered by'}</span>
-          <ExternalLink href="https://david888.com">david888.com</ExternalLink>
-        </span>
-        <span className="text-muted-foreground/40">·</span>
-        <span className="text-[#A9471D] dark:text-[#FFB010] font-medium">
-          {lang === 'en' ? 'For reference only · ' : '僅供參考 · '}
-          <a
-            href="https://t.me/oli_billion_bot"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-foreground font-semibold"
-          >
-            oli-™股靈精怪
-          </a>
-        </span>
-      </div>
-
-      <span className="text-muted-foreground/40 hidden sm:inline">|</span>
-
-      {/* Secondary Utility Controls relocated from Header */}
+      {/* Secondary Utility Controls */}
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         {/* Show/Hide Market Ticker Bars */}
         <button

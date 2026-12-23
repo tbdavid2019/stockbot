@@ -453,8 +453,8 @@ export function AppSidebar() {
         )}
       </div>
 
-      {/* Bottom Settings Link (Antigravity style) */}
-      <div className="shrink-0 border-t border-border/60 p-2.5">
+      {/* Bottom Settings & Brand Links (Antigravity style) */}
+      <div className="shrink-0 border-t border-border/60 p-2.5 space-y-2">
         <button
           type="button"
           onClick={() => openDialog()}
@@ -468,6 +468,26 @@ export function AppSidebar() {
             <span className="size-2 rounded-full bg-emerald-500" title="BYOK Active" />
           )}
         </button>
+
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 text-[11px] text-muted-foreground">
+          <a
+            href="https://david888.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-foreground underline-offset-2 hover:underline transition-colors"
+          >
+            david888.com
+          </a>
+          <span className="opacity-40">·</span>
+          <a
+            href="https://t.me/oli_billion_bot"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#A9471D] dark:text-[#FFB010] hover:text-foreground underline-offset-2 hover:underline transition-colors"
+          >
+            oli-™股靈精怪
+          </a>
+        </div>
       </div>
     </div>
   )

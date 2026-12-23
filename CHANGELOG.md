@@ -24,7 +24,7 @@
 - **Antigravity 風格無頂部導覽列＋常駐可收合左側欄＋共用底部控制列**（[`components/app-sidebar.tsx`](components/app-sidebar.tsx), [`app/layout.tsx`](app/layout.tsx), [`components/chat-panel.tsx`](components/chat-panel.tsx), [`components/footer.tsx`](components/footer.tsx), [`components/tradingview/ticker-tape.tsx`](components/tradingview/ticker-tape.tsx)）：
   - **完全取消頂部 Header 橫列**：釋放 100% 頂部垂直空間，不再浪費上方區域。
   - **常駐可收合左側欄（Desktop 預設展開，與右側畫面完全並行可同時操作，無遮罩阻擋）**：頂部整合 `888 StockBot` Logo、放大鏡搜尋鈕（`🔍`）與收合按鈕（收合後於左上角顯示懸浮展開鈕）；欄內提供「`+ 新對話`」、「`法說會總覽 MOPS`」、「`保存目前對話`」、可搜尋之已保存對話列表（支援改名／複製／刪除）與底部「`金鑰與模型設定 (BYOK)`」。
-  - **共用底部 Footer 整合全部開關**：將「`隱藏／顯示跑馬燈`」、「`自備金鑰 (BYOK)`」、「`紅漲/綠漲`」、「`繁中/EN`」、「`寬版/窄版`」、深淺色主題切換與版權宣告全數整合於底部輸入區下方，並以 `--sidebar-offset` 動態對齊右側主畫面寬度。
+  - **共用底部 Footer 整合全部開關**：將「`隱藏／顯示跑馬燈`」、「`自備金鑰 (BYOK)`」、「`紅漲/綠漲`」、「`繁中/EN`」、「`寬版/窄版`」與深淺色主題切換整合於底部輸入區下方，並以 `--sidebar-offset` 動態對齊右側主畫面寬度；移除「僅供參考」贅詞，將 `david888.com` 與 `oli-™股靈精怪` 連結移至左側欄左下角。
 
 ---
 
