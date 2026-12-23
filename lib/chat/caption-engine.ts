@@ -220,7 +220,31 @@ function getResearchFallbackCaption(
       // Fall through to the evidence-safe generic fallback.
     }
   }
-  const evidence = (contextData || '')
+  const trimmedContext = (contextData || '').trim()
+  if (trimmedContext.startsWith('{') && trimmedContext.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(trimmedContext) as {
+        status?: string
+        warnings?: string[]
+        data?: unknown
+      }
+      const warningList = Array.isArray(parsed.warnings)
+        ? parsed.warnings.filter(w => typeof w === 'string' && w.trim())
+        : []
+      if (parsed.status === 'unavailable') {
+        const reason = warningList.length > 0 ? warningList.join('；') : '目前查無可核實的即時資料。'
+        return `如上方卡片所示，本次查詢暫時無法取得完整數據：${reason} 請補充明確市場與股票代號（如 TWSE:2330、NASDAQ:NVDA）後再試。`
+      }
+      if (warningList.length > 0) {
+        return `如上方卡片所示，資料已載入，注意事項：${warningList.join('；')}。`
+      }
+      return `如上方卡片所示，已完成即時資料檢索，請參考上方表格與數據明細。`
+    } catch {
+      // Fall through to plain-text line parsing below
+    }
+  }
+
+  const evidence = trimmedContext
     .split('\n')
     .map(line => line.replace(/\s*\|\s*網址:.+$/i, '').trim())
     .filter(Boolean)

@@ -27,7 +27,7 @@ export function UserMessage({ children }: { children: React.ReactNode }) {
       </div>
       <div className="ml-2.5 sm:ml-4 flex-1 min-w-0 space-y-2 overflow-hidden pl-0 sm:pl-2">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0 break-words text-sm sm:text-base">{children}</div>
+          <div className="flex-1 min-w-0 break-words text-[15px] sm:text-base font-medium leading-7">{children}</div>
           {textContent && (
             <CopyButton
               value={textContent}
@@ -61,11 +61,11 @@ export function BotMessage({
       <div className="ml-2.5 sm:ml-4 flex-1 min-w-0 space-y-2 overflow-hidden px-0 sm:px-1">
         <div className="relative group/botmsg min-w-0">
           <MemoizedReactMarkdown
-            className="prose max-w-none break-words dark:prose-invert prose-p:leading-relaxed prose-pre:p-0 w-full text-sm sm:text-base"
+            className="prose prose-base max-w-none break-words dark:prose-invert prose-p:text-[15px] sm:prose-p:text-base prose-p:leading-7 prose-li:text-[15px] sm:prose-li:text-base prose-li:leading-7 prose-pre:p-0 w-full text-[15px] sm:text-base leading-7"
             remarkPlugins={[remarkGfm, remarkMath]}
             components={{
               p({ children }) {
-                return <p className="mb-2 last:mb-0">{children}</p>
+                return <p className="mb-3 last:mb-0 leading-7">{children}</p>
               },
               code({ node, inline, className, children, ...props }) {
                 const childList = React.Children.toArray(children)

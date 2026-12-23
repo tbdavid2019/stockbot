@@ -54,21 +54,21 @@ function ResultShell({
 }) {
   return (
     <section className="w-full rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-zinc-950 sm:p-5">
-      <header className="mb-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+      <header className="mb-3.5 border-b border-slate-100 pb-3 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-slate-900 dark:text-slate-100">{title}</h3>
+          <h3 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">{title}</h3>
           <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">外部量化資料</span>
         </div>
         <SourceMeta result={result} />
       </header>
       {result.status === 'unavailable' && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm sm:text-[15px] leading-relaxed text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200">
           Stockdata 目前無法提供這項資料；既有本地功能不受影響。
         </div>
       )}
       {children}
-      {disclaimer && <p className="mt-3 text-xs text-muted-foreground">{disclaimer}</p>}
-      {result.warnings.length > 0 && <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">⚠️ {result.warnings.join('；')}</p>}
+      {disclaimer && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{disclaimer}</p>}
+      {result.warnings.length > 0 && <p className="mt-3 text-sm sm:text-[15px] font-medium leading-relaxed text-amber-700 dark:text-amber-300">⚠️ {result.warnings.join('；')}</p>}
     </section>
   )
 }
@@ -78,21 +78,21 @@ function GenericRows({ result, fallback }: { result: StockdataResult<unknown>; f
   if (rows.length === 0) {
     const data = result.data && typeof result.data === 'object' ? result.data as StockdataRecord : undefined
     return data ? (
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         {Object.entries(data).filter(([, value]) => !Array.isArray(value) && typeof value !== 'object').slice(0, 18).map(([key, value]) => (
-          <div key={key} className="rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-zinc-900">
-            <span className="text-muted-foreground">{key}</span><span className="ml-2 font-medium">{display(value)}</span>
+          <div key={key} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-zinc-900">
+            <span className="text-muted-foreground">{key}</span><span className="ml-2 font-semibold text-foreground">{display(value)}</span>
           </div>
         ))}
       </div>
-    ) : <p className="text-sm text-muted-foreground">{fallback}</p>
+    ) : <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-muted-foreground">{fallback}</p>
   }
   const keys = Array.from(new Set(rows.flatMap(row => Object.keys(row)))).filter(key => !['url', 'links'].includes(key)).slice(0, 6)
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[520px] text-left text-xs">
-        <thead><tr className="border-b text-muted-foreground dark:border-slate-800">{keys.map(key => <th key={key} className="p-2 font-semibold">{key}</th>)}</tr></thead>
-        <tbody>{rows.map((row, index) => <tr key={`${titleFromRow(row, fallback)}-${index}`} className="border-b last:border-0 dark:border-slate-900">{keys.map(key => <td key={key} className="p-2 align-top">{display(row[key])}</td>)}</tr>)}</tbody>
+      <table className="w-full min-w-[520px] text-left text-sm">
+        <thead><tr className="border-b text-xs font-semibold uppercase tracking-wide text-muted-foreground dark:border-slate-800">{keys.map(key => <th key={key} className="p-2.5 font-semibold">{key}</th>)}</tr></thead>
+        <tbody>{rows.map((row, index) => <tr key={`${titleFromRow(row, fallback)}-${index}`} className="border-b last:border-0 dark:border-slate-900">{keys.map(key => <td key={key} className="p-2.5 align-top leading-relaxed">{display(row[key])}</td>)}</tr>)}</tbody>
       </table>
     </div>
   )
@@ -123,9 +123,9 @@ export function CompanyProfileCard({ result, ticker }: { result: StockdataResult
   const news = Array.isArray(data?.recent_news) ? data.recent_news.filter(item => item && typeof item === 'object') as StockdataRecord[] : []
   const hasProfile = Boolean(data && (data.name || data.business_summary || data.market_cap))
   return <ResultShell title={`${display(data?.name) !== '—' ? display(data?.name) : ticker || '公司'} 公司簡介與即時新聞`} result={result}>
-    {hasProfile ? <div className="grid gap-2 sm:grid-cols-2">{['ticker', 'name', 'industry', 'business_summary', 'chairman', 'market_cap', 'established'].map(key => <div key={key} className="rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-zinc-900"><span className="text-muted-foreground">{key}</span><p className="mt-1 font-medium">{display(data?.[key])}</p></div>)}</div> : <GenericRows result={result} fallback="目前沒有可核實的公司資料。" />}
+    {hasProfile ? <div className="grid gap-2.5 sm:grid-cols-2">{['ticker', 'name', 'industry', 'business_summary', 'chairman', 'market_cap', 'established'].map(key => <div key={key} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-zinc-900"><span className="text-xs font-medium text-muted-foreground">{key}</span><p className="mt-1 font-medium leading-relaxed text-foreground">{display(data?.[key])}</p></div>)}</div> : <GenericRows result={result} fallback="目前沒有可核實的公司資料。" />}
     {hasProfile && (
-      <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t text-base">
+      <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t text-sm sm:text-base">
         <span className="text-muted-foreground font-medium">需要查看母子公司與轉投資關係？</span>
         <a
           href={`/?q=${encodeURIComponent(`${display(data?.name) !== '—' ? display(data?.name) : ticker || ''} 關係企業與轉投資圖譜`)}`}
@@ -136,7 +136,7 @@ export function CompanyProfileCard({ result, ticker }: { result: StockdataResult
         </a>
       </div>
     )}
-    {news.length > 0 && <div className="mt-3 space-y-2">{news.slice(0, 5).map((item, index) => <a key={`${display(item.title)}-${index}`} className="block rounded-lg border p-3 text-xs hover:border-violet-400" href={typeof item.url === 'string' && item.url.startsWith('http') ? item.url : '#'} target="_blank" rel="noreferrer"><p className="font-semibold">{display(item.title)}</p><p className="mt-1 text-muted-foreground">{display(item.snippet)}</p></a>)}</div>}
+    {news.length > 0 && <div className="mt-3 space-y-2">{news.slice(0, 5).map((item, index) => <a key={`${display(item.title)}-${index}`} className="block rounded-lg border p-3 text-sm hover:border-violet-400" href={typeof item.url === 'string' && item.url.startsWith('http') ? item.url : '#'} target="_blank" rel="noreferrer"><p className="font-semibold text-foreground">{display(item.title)}</p><p className="mt-1 text-muted-foreground leading-relaxed">{display(item.snippet)}</p></a>)}</div>}
   </ResultShell>
 }
 

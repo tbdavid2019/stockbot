@@ -43,8 +43,8 @@ export function FollowupPrompts({ prompts }: FollowupPromptsProps) {
   }
 
   return (
-    <div className="mt-3.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-2 text-sm text-muted-foreground">
-      <div className="inline-flex shrink-0 items-center gap-1.5 font-medium">
+    <div className="mt-4 flex flex-wrap items-baseline gap-x-3.5 gap-y-2 border-t border-border/30 pt-3 text-sm text-muted-foreground">
+      <div className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-foreground/75">
         <span aria-hidden="true" className="text-xs">
           ↳
         </span>

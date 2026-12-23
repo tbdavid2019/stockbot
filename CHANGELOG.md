@@ -13,6 +13,9 @@
 - **修復 StockData 策略與多模型排行路由誤判**（[`lib/chat/routing.ts`](lib/chat/routing.ts)）：修正 `extractExplicitTicker` 將括號內策略名稱（如 `（ma-pullback）`）誤判為股票代號導致誤導至 K 線圖卡片的問題，並擴充 `showStockPredictions` 規則以涵蓋 `ma-pullback`、`tri-bullish`、`dual-bullish`、`dual-bearish`、`regime-consensus` 及 5 大時序模型關鍵字。
 
 - **整合 `barvian/number-flow`（`@number-flow/react`）金融數字滾動特效**（[`components/ui/animated-number.tsx`](components/ui/animated-number.tsx), [`components/tradingview/market-quotes.tsx`](components/tradingview/market-quotes.tsx), [`components/stocks/stockdata-cards.tsx`](components/stocks/stockdata-cards.tsx), [`components/stocks/company-valuation-card.tsx`](components/stocks/company-valuation-card.tsx), [`components/stocks/institutional-flow-card.tsx`](components/stocks/institutional-flow-card.tsx)）：新增封裝 `AnimatedNumber` 元件（自動支援 `prefers-reduced-motion` 與 `tabular-nums` 等寬數字），套用於頂部即時報價跑馬燈、Stockdata 宏觀風險 Regime 卡片、DCF 估值卡片與三大法人籌碼卡片。
+- **統一對話與卡片字級階層設計，並修正降級摘要外洩原始 JSON**（[`components/stocks/bot-caption.tsx`](components/stocks/bot-caption.tsx), [`components/stocks/message.tsx`](components/stocks/message.tsx), [`components/stocks/stockdata-cards.tsx`](components/stocks/stockdata-cards.tsx), [`components/stocks/followup-prompts.tsx`](components/stocks/followup-prompts.tsx), [`lib/chat/caption-engine.ts`](lib/chat/caption-engine.ts)）：
+  - 建立清晰四階字級階層：卡片主標題（`18px`）＞ AI 主要解析與提問內文（`15px–16px`、`leading-7`）＞ 卡片表格／警示與「接著問」次要操作列（`14px`）＞ 來源時間戳與免責聲明（`12px`），徹底修正主要解析文字過小、字級倒掛問題。
+  - 修正 `buildEvidenceFallbackCaption` 不再將 Stockdata 原始 JSON 字串直接輸出至對話內文，改為自然繁體中文說明。
 
 ---
 
