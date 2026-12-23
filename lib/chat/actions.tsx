@@ -475,6 +475,30 @@ async function submitUserMessage(content: string, userApiKey?: string) {
             body: bodyObj ? JSON.stringify(bodyObj) : init?.body
           })
           if (resp.ok) {
+            const ct = (resp.headers.get('content-type') || '').toLowerCase()
+            if (ct.includes('application/json')) {
+              const rawText = await resp.text().catch(() => '')
+              let hasJsonError = false
+              try {
+                const j = JSON.parse(rawText)
+                if (j && typeof j === 'object' && 'error' in j && j.error) {
+                  hasJsonError = true
+                }
+              } catch {}
+              if (hasJsonError) {
+                const cleanErr = redactApiErrorMessage(
+                  `HTTP 200 JSON error: ${rawText.slice(0, 180)}`,
+                  cand.apiKey
+                )
+                console.warn(`[StreamUI Failover] ${cand.name} returned 200 error: ${cleanErr}`)
+                errors.push(`${cand.name}: ${cleanErr}`)
+                break
+              }
+              return new Response(rawText, {
+                status: resp.status,
+                headers: resp.headers
+              })
+            }
             return resp
           }
           const errText = await resp.text().catch(() => '')
@@ -521,6 +545,20 @@ async function submitUserMessage(content: string, userApiKey?: string) {
     })
   }
 
+  const stripNullFields = (val: unknown): unknown => {
+    if (Array.isArray(val)) return val.map(stripNullFields)
+    if (val && typeof val === 'object') {
+      const out: Record<string, unknown> = {}
+      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+        if (v !== null && v !== undefined) {
+          out[k] = stripNullFields(v)
+        }
+      }
+      return out
+    }
+    return val
+  }
+
   for (const candidate of candidates.slice(0, 1)) {
     try {
       const client = createOpenAICompatible({
@@ -530,8 +568,56 @@ async function submitUserMessage(content: string, userApiKey?: string) {
         fetch: failoverFetch
       })
 
+      const baseModel = client.chatModel(candidate.toolModel)
+      const safeModel = new Proxy(baseModel, {
+        get(target, prop, receiver) {
+          if (prop === 'doStream') {
+            return async (options: any) => {
+              const streamResult = await target.doStream(options)
+              const safeStream = streamResult.stream.pipeThrough(
+                new TransformStream({
+                  transform(chunk: any, controller) {
+                    if (chunk?.type === 'tool-call' && typeof chunk.input === 'string') {
+                      try {
+                        const parsed = JSON.parse(chunk.input)
+                        const cleaned = stripNullFields(parsed)
+                        controller.enqueue({
+                          ...chunk,
+                          input: JSON.stringify(cleaned)
+                        })
+                        return
+                      } catch {}
+                    }
+                    if (chunk?.type === 'error') {
+                      const rawErr =
+                        chunk.error instanceof Error
+                          ? chunk.error.message
+                          : typeof chunk.error === 'string'
+                            ? chunk.error
+                            : JSON.stringify(chunk.error || 'stream error')
+                      const cleanErr = redactApiErrorMessage(rawErr, candidate.apiKey)
+                      console.warn('[StreamUI SafeModel] Converted stream error to notice:', cleanErr)
+                      controller.enqueue({
+                        type: 'text-delta',
+                        id: 'stream-err',
+                        delta: `⚠️ 模型串流回應異常：${cleanErr.slice(0, 220)}\n\n請稍後重試，或點擊右上角切換自備金鑰（BYOK）。`
+                      })
+                      return
+                    }
+                    controller.enqueue(chunk)
+                  }
+                })
+              )
+              return { ...streamResult, stream: safeStream }
+            }
+          }
+          const value = Reflect.get(target, prop, receiver)
+          return typeof value === 'function' ? value.bind(target) : value
+        }
+      })
+
       const result = await streamUI({
-        model: client.chatModel(candidate.toolModel),
+        model: safeModel as any,
         initial: <SpinnerMessage />,
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(45000),
