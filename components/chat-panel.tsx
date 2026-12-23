@@ -85,7 +85,7 @@ export function ChatPanel({
   }, [handleMarketQuoteSelect])
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 w-full overflow-x-hidden pointer-events-none duration-300 ease-in-out peer-[[data-state=open]]:group-[]:lg:pl-[250px] peer-[[data-state=open]]:group-[]:xl:pl-[300px]">
+    <div className="fixed bottom-0 left-0 right-0 lg:left-[var(--sidebar-offset,256px)] z-40 overflow-x-hidden pointer-events-none transition-[left] duration-200 ease-in-out">
       <div className="pointer-events-auto">
         <ButtonScrollToBottom
           isAtBottom={isAtBottom}

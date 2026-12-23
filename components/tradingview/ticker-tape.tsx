@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
 import { MarketQuotes } from '@/components/tradingview/market-quotes'
-import { TICKER_TOGGLE_EVENT } from '@/components/header'
+import { TICKER_TOGGLE_EVENT } from '@/lib/chat-history'
 
 const INDEX_SYMBOLS = [
   { proName: 'FOREXCOM:SPXUSD', title: 'S&P 500' },

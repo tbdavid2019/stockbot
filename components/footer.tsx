@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { KeyRound, TrendingUp, Maximize2, Minimize2 } from 'lucide-react'
+import { KeyRound, TrendingUp, Maximize2, Minimize2, Activity } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { ExternalLink } from '@/components/external-link'
@@ -9,6 +9,7 @@ import { useUserApiKey } from '@/lib/hooks/use-user-api-key'
 import { useLocalStorage } from '@/lib/hooks/use-local-storage'
 import { usePriceColor } from '@/lib/hooks/use-price-color'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { TICKER_TOGGLE_EVENT } from '@/lib/chat-history'
 
 export function FooterText({ className, ...props }: React.ComponentProps<'div'>) {
   const [lang, setLang] = useLocalStorage<'zh' | 'en'>('stockbot_lang', 'zh')
@@ -16,10 +17,25 @@ export function FooterText({ className, ...props }: React.ComponentProps<'div'>)
     'stockbot_layout_mode',
     'wide'
   )
+  const [showTicker, setShowTicker] = useLocalStorage<boolean>(
+    'stockbot_show_ticker',
+    true
+  )
   const { mode: priceColorMode, toggleMode: togglePriceColor } = usePriceColor()
   const { openDialog, hasCustomKey, config } = useUserApiKey()
 
   const isRedUp = priceColorMode === 'red-up'
+
+  const handleToggleTicker = () => {
+    const next = !showTicker
+    setShowTicker(next)
+    try {
+      localStorage.setItem('stockbot_show_ticker', String(next))
+    } catch {}
+    window.dispatchEvent(
+      new CustomEvent(TICKER_TOGGLE_EVENT, { detail: { show: next } })
+    )
+  }
 
   return (
     <div
@@ -53,6 +69,33 @@ export function FooterText({ className, ...props }: React.ComponentProps<'div'>)
 
       {/* Secondary Utility Controls relocated from Header */}
       <div className="flex flex-wrap items-center justify-center gap-1.5">
+        {/* Show/Hide Market Ticker Bars */}
+        <button
+          type="button"
+          onClick={handleToggleTicker}
+          aria-pressed={showTicker}
+          className="inline-flex h-7 items-center gap-1 rounded-full border border-border/80 bg-background/90 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted shadow-2xs"
+          title={
+            showTicker
+              ? lang === 'zh'
+                ? '隱藏上方兩排行情跑馬燈'
+                : 'Hide market ticker bars'
+              : lang === 'zh'
+                ? '顯示即時行情跑馬燈'
+                : 'Show market ticker bars'
+          }
+        >
+          <Activity className="size-3 shrink-0 text-[#A9471D] dark:text-[#FFB010]" aria-hidden="true" />
+          <span>
+            {showTicker
+              ? lang === 'zh'
+                ? '隱藏跑馬燈'
+                : 'Hide Ticker'
+              : lang === 'zh'
+                ? '顯示跑馬燈'
+                : 'Show Ticker'}
+          </span>
+        </button>
         {/* BYOK API Key */}
         <button
           type="button"

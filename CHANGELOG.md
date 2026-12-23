@@ -21,10 +21,10 @@
 - **修復「+ 新對話」無法清除對話並改為預設自動清除 Session（手動保存制）**（[`components/header.tsx`](components/header.tsx), [`components/chat.tsx`](components/chat.tsx), [`lib/chat-history.tsx`](lib/chat-history.tsx)）：
   - 修復 `Header` 點擊「+ 新對話」時 `router.push('/')` 與 `window.location.href = '/'` 互搶導致無法清除畫面與對話狀態的 Bug；現在在首頁點擊「+ 新對話」會即時清空 `messages`、`aiState` 與輸入框並捲回頂部。
   - 移除每次對話自動寫入 `localStorage` 的行為，對話預設皆為乾淨暫存 Session（重整或開新對話即自動清除）；於頂部導覽列新增「保存對話」按鈕，僅在使用者主動點擊保存時才寫入歷史紀錄。
-- **ChatGPT / Gemini 風格極簡頂部導覽列、左側對話欄與可收合跑馬燈**（[`components/header.tsx`](components/header.tsx), [`components/footer.tsx`](components/footer.tsx), [`components/tradingview/ticker-tape.tsx`](components/tradingview/ticker-tape.tsx)）：
-  - 頂部 Header 瘦身至 `44px–48px`：最左側改為標準 `PanelLeft` 圖示開啟左側對話歷史欄（移除原本肥大的 `歷史紀錄` 膠囊），右側僅保留「保存對話」（對話進行時）與「隱藏／顯示跑馬燈」開關。
-  - 雙排跑馬燈支援一鍵隱藏與叫出（持久化於 `localStorage`），隱藏後立即釋放約 `116px` 垂直閱讀空間。
-  - 將原本擠在頂部的低頻設定與宣告（`僅供參考 · oli-™股靈精怪`、`紅漲/綠漲`、`繁中/EN`、`寬版/窄版`、深淺色主題切換）整合搬移至原本空曠的底部 Footer。
+- **Antigravity 風格無頂部導覽列＋常駐可收合左側欄＋共用底部控制列**（[`components/app-sidebar.tsx`](components/app-sidebar.tsx), [`app/layout.tsx`](app/layout.tsx), [`components/chat-panel.tsx`](components/chat-panel.tsx), [`components/footer.tsx`](components/footer.tsx), [`components/tradingview/ticker-tape.tsx`](components/tradingview/ticker-tape.tsx)）：
+  - **完全取消頂部 Header 橫列**：釋放 100% 頂部垂直空間，不再浪費上方區域。
+  - **常駐可收合左側欄（Desktop 預設展開，與右側畫面完全並行可同時操作，無遮罩阻擋）**：頂部整合 `888 StockBot` Logo、放大鏡搜尋鈕（`🔍`）與收合按鈕（收合後於左上角顯示懸浮展開鈕）；欄內提供「`+ 新對話`」、「`法說會總覽 MOPS`」、「`保存目前對話`」、可搜尋之已保存對話列表（支援改名／複製／刪除）與底部「`金鑰與模型設定 (BYOK)`」。
+  - **共用底部 Footer 整合全部開關**：將「`隱藏／顯示跑馬燈`」、「`自備金鑰 (BYOK)`」、「`紅漲/綠漲`」、「`繁中/EN`」、「`寬版/窄版`」、深淺色主題切換與版權宣告全數整合於底部輸入區下方，並以 `--sidebar-offset` 動態對齊右側主畫面寬度。
 
 ---
 

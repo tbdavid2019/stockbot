@@ -50,6 +50,8 @@ export const CHAT_SELECT_EVENT = 'stockbot-select-chat'
 export const CHAT_NEW_EVENT = 'stockbot-new-chat'
 export const CHAT_SAVE_EVENT = 'stockbot-save-chat'
 export const CHAT_ACTIVE_STATE_EVENT = 'stockbot-active-chat-state'
+export const TICKER_TOGGLE_EVENT = 'stockbot-ticker-toggle'
+export const SIDEBAR_STATE_EVENT = 'stockbot-sidebar-state'
 
 export interface ChatSession {
   id: string
