@@ -63,6 +63,20 @@ export function fetchBrokerData(kind: 'summary' | 'trades' | 'trend', ticker: st
 
 export const fetchInstitutionalLeaderboard = (query: StockdataQuery & { direction?: 'buy' | 'sell' | 'all' } = {}) => stockdataGet('/api/v1/market/institutional/top', { domain: 'market', query: { market: query.indexName, limit: query.limit || 15, sort_dir: query.direction === 'sell' ? 'asc' : 'desc' } }).then(result => boundResult(result))
 
+export const fetchCandlestickPatterns = (
+  ticker: string,
+  options: { lookbackBars?: number; recentWindow?: number; direction?: 'all' | 'bullish' | 'bearish'; includeTopWick?: boolean } = {}
+) =>
+  stockdataGet(`/api/v1/market/patterns/${tickerPathSegment(ticker)}`, {
+    domain: 'market',
+    query: {
+      lookback_bars: options.lookbackBars || 60,
+      recent_window: options.recentWindow || 5,
+      direction: options.direction || 'all',
+      include_top_wick: options.includeTopWick !== false
+    }
+  }).then(result => boundResult(result))
+
 export const fetchCompanyProfile = (ticker?: string, query?: string) => stockdataGet(ticker ? `/api/v1/market/company-profile/${tickerPathSegment(ticker)}` : '/api/v1/market/company-profile', { domain: 'market', query: ticker ? undefined : { ticker, query } }).then(result => boundResult(result))
 
 export const fetchCompanyProfiles = (query: StockdataQuery = {}) => stockdataGet('/api/v1/market/company-profiles', { domain: 'market', query: { tickers: query.tickers?.join(',') || query.query } }).then(result => boundResult(result))

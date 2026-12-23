@@ -8,6 +8,7 @@
 - **汰換已下架的 `/api/v1/predictions/xuantie` 與 `/api/v1/predictions/lstm/*`**：改對接核心平台現役的 `/api/v1/predictions/ma-pullback`、`regime-consensus`、`tri-bullish`、`dual-bullish`、`dual-bearish`，以及 5 大時序基礎模型（`timesfm` / `timestral` / `moirai` / `chronos2` / `kronos`）。
 - **保留舊鍵值安全別名**：`fetchPredictionRanking` 對舊鍵 `xuantie`、`lstm-bullish`、`lstm-bearish` 自動映射至現役端點，避免舊呼叫路徑觸發 HTTP 404。
 - **切換 2MD 主端點至 `https://2md.david888.com`**（[`lib/2md.ts`](lib/2md.ts), [`app/api/dynamic-prompts/route.ts`](app/api/dynamic-prompts/route.ts), [`.env.example`](.env.example)）：移除已下架的 `2md.aiurl.tw`，fallback 維持 `2md.glsoft.ai`。
+- **串接 K 線形態 API 與跨資產目錄**（[`lib/stockdata/adapters.ts`](lib/stockdata/adapters.ts), [`lib/market-catalog.ts`](lib/market-catalog.ts)）：新增 `fetchCandlestickPatterns`（`/api/v1/market/patterns/{ticker}`），並擴充 `resolveMarketCatalogName` 支援 AnswerBook 新的 `TW_POPULAR_ETF`、`US_SECTOR_ETF`、`BOND_ETF`、`COMMODITY_CRYPTO_ETF`、`FUTURES` 與 `FX` 目錄。
 
 ---
 
