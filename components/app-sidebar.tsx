@@ -286,17 +286,6 @@ export function AppSidebar() {
           </span>
         </Link>
 
-        {hasActiveChat && pathname === '/' && (
-          <button
-            type="button"
-            onClick={handleSaveChat}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
-          >
-            <Bookmark className="size-4 shrink-0 text-[#A9471D] dark:text-[#FFB010]" aria-hidden="true" />
-            <span>{lang === 'zh' ? '保存目前對話' : 'Save Current Chat'}</span>
-          </button>
-        )}
-
         {/* Magnifying Glass Search Input */}
         {searchOpen && (
           <div className="relative pt-1">
@@ -309,8 +298,8 @@ export function AppSidebar() {
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder={lang === 'zh' ? '搜尋已保存對話...' : 'Search saved chats...'}
-              aria-label={lang === 'zh' ? '搜尋已保存對話' : 'Search saved chats'}
+              placeholder={lang === 'zh' ? '搜尋對話紀錄...' : 'Search conversations...'}
+              aria-label={lang === 'zh' ? '搜尋對話紀錄' : 'Search conversations'}
               className="h-8 w-full rounded-lg border border-border bg-background pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground/50 focus:outline-none"
             />
             {searchQuery && (
@@ -327,10 +316,10 @@ export function AppSidebar() {
         )}
       </div>
 
-      {/* Saved Sessions Header */}
+      {/* Conversations Header */}
       <div className="flex shrink-0 items-center justify-between px-3.5 pt-2 pb-1 text-xs font-semibold text-muted-foreground">
         <span>
-          {lang === 'zh' ? '已保存對話' : 'Saved Chats'}
+          {lang === 'zh' ? '最近對話' : 'Conversations'}
           {sessions.length > 0 ? ` (${sessions.length})` : ''}
         </span>
         {sessions.length > 0 && (
@@ -338,7 +327,7 @@ export function AppSidebar() {
             type="button"
             onClick={handleClearAll}
             className="text-[11px] font-medium text-muted-foreground hover:text-destructive transition-colors"
-            title={lang === 'zh' ? '清除全部已保存對話' : 'Clear all saved chats'}
+            title={lang === 'zh' ? '清除全部對話紀錄' : 'Clear all conversations'}
           >
             {lang === 'zh' ? '清空' : 'Clear'}
           </button>
@@ -354,8 +343,8 @@ export function AppSidebar() {
                 ? '找不到相符的對話紀錄。'
                 : 'No matching conversations.'
               : lang === 'zh'
-                ? '尚無已保存對話。所有對話預設為乾淨暫存，需要留存時點上方「保存目前對話」即可。'
-                : 'No saved chats yet. Sessions stay clean by default; click Save when needed.'}
+                ? '開始提問後，對話會自動記錄於此。'
+                : 'Your conversations will appear here automatically.'}
           </div>
         ) : (
           filteredSessions.map(session => {

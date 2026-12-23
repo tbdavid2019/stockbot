@@ -18,9 +18,8 @@
   - 修正 `buildEvidenceFallbackCaption` 不再將 Stockdata 原始 JSON 字串直接輸出至對話內文，改為自然繁體中文說明。
 
 - **擴充首頁隨機問題模板（揭露新版隱藏能力）**（[`components/empty-screen.tsx`](components/empty-screen.tsx), [`app/api/dynamic-prompts/route.ts`](app/api/dynamic-prompts/route.ts)）：將「台灣50 季線支撐回調排行（`ma-pullback`）」、「AI 三模型同步看漲排行（`tri-bullish`）」、完整 5 大時序基礎模型看漲排行（`TimesFM 3.0`、`Timestral`、`MOIRAI-2`、`Chronos-2`、`Kronos`）、「`regime-consensus` 共識排行」、「市場宏觀風險 Regime 與建議曝險」、「原油／黃金期貨、美元台幣與 00679B 跨資產查詢」、「台積電最新新聞與法說重點」及「16 位投資大師圓桌會議」均等納入中英文隨機提問卡片池。
-- **修復「+ 新對話」無法清除對話並改為預設自動清除 Session（手動保存制）**（[`components/header.tsx`](components/header.tsx), [`components/chat.tsx`](components/chat.tsx), [`lib/chat-history.tsx`](lib/chat-history.tsx)）：
-  - 修復 `Header` 點擊「+ 新對話」時 `router.push('/')` 與 `window.location.href = '/'` 互搶導致無法清除畫面與對話狀態的 Bug；現在在首頁點擊「+ 新對話」會即時清空 `messages`、`aiState` 與輸入框並捲回頂部。
-  - 移除每次對話自動寫入 `localStorage` 的行為，對話預設皆為乾淨暫存 Session（重整或開新對話即自動清除）；於頂部導覽列新增「保存對話」按鈕，僅在使用者主動點擊保存時才寫入歷史紀錄。
+- **修復「+ 新對話」即時清空並於左側欄自動保存對話紀錄**（[`components/app-sidebar.tsx`](components/app-sidebar.tsx), [`components/chat.tsx`](components/chat.tsx), [`lib/chat-history.tsx`](lib/chat-history.tsx)）：
+  - 點擊「+ 新對話」會即時清空畫面、`messages`、`aiState` 與輸入框並捲回頂部，重整首頁預設開啟乾淨新對話；所有進行中的對話會自動保存至左側欄「最近對話」（免手動按儲存），可隨時點擊切換、搜尋、改名、複製或刪除。
 - **Antigravity 風格無頂部導覽列＋常駐可收合左側欄＋共用底部控制列**（[`components/app-sidebar.tsx`](components/app-sidebar.tsx), [`app/layout.tsx`](app/layout.tsx), [`components/chat-panel.tsx`](components/chat-panel.tsx), [`components/footer.tsx`](components/footer.tsx), [`components/tradingview/ticker-tape.tsx`](components/tradingview/ticker-tape.tsx)）：
   - **完全取消頂部 Header 橫列**：釋放 100% 頂部垂直空間，不再浪費上方區域。
   - **常駐可收合左側欄（Desktop 預設展開，與右側畫面完全並行可同時操作，無遮罩阻擋）**：頂部整合 `888 StockBot` Logo、放大鏡搜尋鈕（`🔍`）與收合按鈕（收合後於左上角顯示懸浮展開鈕）；欄內提供「`+ 新對話`」、「`法說會總覽 MOPS`」、「`保存目前對話`」、可搜尋之已保存對話列表（支援改名／複製／刪除）與底部「`金鑰與模型設定 (BYOK)`」。

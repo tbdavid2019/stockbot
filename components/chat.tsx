@@ -76,20 +76,41 @@ export function Chat({ id, className, session, missingKeys }: ChatProps) {
     }
   }, [])
 
-  // 2. Notify header whether there is an active conversation that can be explicitly saved
+  // 2. Automatically persist conversation to left sidebar whenever AI messages update
+  useEffect(() => {
+    const currentMessages = aiState?.messages || []
+    if (currentMessages.length > 0) {
+      const activeId = aiState.chatId || currentChatIdRef.current
+      const existing = getChatSession(activeId)
+      const title = existing?.title || deriveChatTitle(currentMessages)
+
+      saveChatSession({
+        id: activeId,
+        title,
+        createdAt: existing?.createdAt || Date.now(),
+        updatedAt: Date.now(),
+        messages: currentMessages
+      })
+    }
+  }, [aiState?.messages, aiState?.chatId])
+
+  // Notify sidebar of active conversation state
   useEffect(() => {
     if (typeof window === 'undefined') return
     window.dispatchEvent(
       new CustomEvent(CHAT_ACTIVE_STATE_EVENT, {
-        detail: { hasMessages: messages.length > 0 }
+        detail: {
+          hasMessages: messages.length > 0,
+          chatId: aiState?.chatId || currentChatIdRef.current
+        }
       })
     )
-  }, [messages.length])
+  }, [messages.length, aiState?.chatId])
 
   const { messagesRef, scrollRef, visibilityRef, isAtBottom, scrollToBottom } =
     useScrollAnchor()
 
-  // 3. Listen to select-chat, explicit save-chat, and instant new-chat reset events
+  // 3. Listen to select-chat and instant new-chat reset events
   useEffect(() => {
     const handleSelectChat = (e: any) => {
       const selectedId = e.detail?.id
@@ -103,25 +124,6 @@ export function Chat({ id, className, session, missingKeys }: ChatProps) {
         })
         setMessages(createUIStateFromStoredMessages(target.messages || []))
       }
-    }
-
-    const handleSaveChat = () => {
-      const currentMessages = aiStateRef.current?.messages || []
-      if (currentMessages.length === 0 && messagesCountRef.current === 0) {
-        toast.info('目前沒有可保存的對話內容')
-        return
-      }
-      const activeId = aiStateRef.current?.chatId || currentChatIdRef.current
-      const existing = getChatSession(activeId)
-      const title = existing?.title || deriveChatTitle(currentMessages)
-      saveChatSession({
-        id: activeId,
-        title,
-        createdAt: existing?.createdAt || Date.now(),
-        updatedAt: Date.now(),
-        messages: currentMessages
-      })
-      toast.success('已保存目前對話至歷史紀錄')
     }
 
     const handleNewChat = () => {
@@ -145,12 +147,10 @@ export function Chat({ id, className, session, missingKeys }: ChatProps) {
     }
 
     window.addEventListener(CHAT_SELECT_EVENT, handleSelectChat)
-    window.addEventListener(CHAT_SAVE_EVENT, handleSaveChat)
     window.addEventListener(CHAT_NEW_EVENT, handleNewChat)
 
     return () => {
       window.removeEventListener(CHAT_SELECT_EVENT, handleSelectChat)
-      window.removeEventListener(CHAT_SAVE_EVENT, handleSaveChat)
       window.removeEventListener(CHAT_NEW_EVENT, handleNewChat)
     }
   }, [setAIState, setMessages, scrollRef])
