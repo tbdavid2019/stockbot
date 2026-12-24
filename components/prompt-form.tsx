@@ -308,13 +308,13 @@ export function PromptForm({
                     : '輸入分析指令（例如：分析毛利率與自由現金流）...'
                   : lang === 'en'
                     ? 'Enter analysis prompt...'
-                    : '輸入財報分析指令...'
+                    : '輸入財報指令...'
                 : isDesktop
                   ? lang === 'zh'
                     ? '輸入股票、問題或上傳財報（如：台積電、NVDA、SPCX）...'
                     : 'Message or upload reports (e.g. 2330, NVDA, SPCX)...'
                   : lang === 'zh'
-                    ? '輸入股票或問題（2330 / NVDA）'
+                    ? '輸入股票或問題...'
                     : 'Ask a stock or question...'
             }
             className="flex-1 min-h-[40px] sm:min-h-[44px] max-h-48 resize-none bg-transparent px-2 py-2 text-base leading-relaxed focus-within:outline-none placeholder:text-sm sm:placeholder:text-base placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis placeholder:text-muted-foreground disabled:opacity-60"
