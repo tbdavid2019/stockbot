@@ -46,6 +46,16 @@ export function PromptForm({
   const [attachedDoc, setAttachedDoc] = React.useState<AttachedDocument | null>(null)
   const [isUploading, setIsUploading] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [isDesktop, setIsDesktop] = React.useState(false)
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(min-width: 640px)')
+    const sync = () => setIsDesktop(mq.matches)
+    sync()
+    mq.addEventListener?.('change', sync)
+    return () => mq.removeEventListener?.('change', sync)
+  }, [])
 
   // Only auto-focus on desktop fine-pointer devices to avoid popping OS keyboard on mobile load
   React.useEffect(() => {
@@ -292,14 +302,22 @@ export function PromptForm({
             aria-label={lang === 'en' ? 'Chat message input' : '輸入股票分析問題'}
             placeholder={
               attachedDoc
-                ? lang === 'en'
-                  ? 'Enter analysis prompt (e.g. margins, valuation)...'
-                  : '輸入分析指令（例如：分析毛利率與自由現金流）...'
-                : lang === 'zh'
-                  ? '輸入股票、問題或上傳財報（如：台積電、NVDA、SPCX）...'
-                  : 'Message or upload reports (e.g. 2330, NVDA, SPCX)...'
+                ? isDesktop
+                  ? lang === 'en'
+                    ? 'Enter analysis prompt (e.g. margins, valuation)...'
+                    : '輸入分析指令（例如：分析毛利率與自由現金流）...'
+                  : lang === 'en'
+                    ? 'Enter analysis prompt...'
+                    : '輸入財報分析指令...'
+                : isDesktop
+                  ? lang === 'zh'
+                    ? '輸入股票、問題或上傳財報（如：台積電、NVDA、SPCX）...'
+                    : 'Message or upload reports (e.g. 2330, NVDA, SPCX)...'
+                  : lang === 'zh'
+                    ? '輸入股票或問題（2330 / NVDA）'
+                    : 'Ask a stock or question...'
             }
-            className="flex-1 min-h-[44px] max-h-48 resize-none bg-transparent px-2 py-2 text-base leading-relaxed focus-within:outline-none placeholder:text-muted-foreground disabled:opacity-60"
+            className="flex-1 min-h-[40px] sm:min-h-[44px] max-h-48 resize-none bg-transparent px-2 py-2 text-base leading-relaxed focus-within:outline-none placeholder:text-sm sm:placeholder:text-base placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis placeholder:text-muted-foreground disabled:opacity-60"
             spellCheck={false}
             autoComplete="off"
             autoCorrect="off"

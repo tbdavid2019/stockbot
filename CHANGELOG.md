@@ -39,6 +39,7 @@
   - 新增輕量快取上下文擷取器 [`lib/chat/card-context.ts`](lib/chat/card-context.ts)（`fetchStockCardContext`、`fetchWidgetMacroContext`，含 2.5s–3.5s 嚴格超時保護），替先前傳入 `undefined` 的 **`showStockChart`、`showStockPrice`、`showStockFinancials`（同步修正 `'StockFinancials'` 名稱）與 `analyzeStockWithAI`** 注入即時股價、漲跌幅、MA20/MA60 均線、量比與核心財報指標（PE / 營收 / EBITDA / EPS / FCF）；並替 **`showMarketOverview`、`showMarketHeatmap`、`showETFHeatmap`、`showTrendingStocks`、`showStockScreener`** 注入經快取驗證的美股期指、美債殖利率、大宗商品與市場焦點。
   - 在 [`lib/chat/caption-engine.ts`](lib/chat/caption-engine.ts) 新增專屬 `tradingviewWidgetTools` 防幻覺模板與 `analyzeStockWithAI` 串流隔離規則，明確禁止 LLM 臆測 TradingView iframe 未提供的隱藏排行或尚未串流完成之 16 位大師投票結果。
   - 擴充 [`lib/chat/followup-context.ts`](lib/chat/followup-context.ts) 的 `isNonStockPseudoSymbol` 辨識（補齊 `STOCKDATA-MACRO`、`POLYMARKET-SENTIMENT` 與所有前綴及小工具標題），杜絕非個股卡片產生「營運變化／同業比較」續問。
+- **優化手機版輸入框佔位符單行顯示 ([`components/prompt-form.tsx`](components/prompt-form.tsx))**：於手機寬度（`< 640px`）自動切換精簡佔位符（`輸入股票或問題（2330 / NVDA）` / `Ask a stock or question...`）並搭配 `placeholder:text-sm placeholder:whitespace-nowrap` 與單行省略防折行保護，維持輸入字級 `16px` 不觸發 iOS 自動放大，同時解決手機版佔位符折成兩行的問題（桌面寬螢幕維持完整範例提示）。
 
 ---
 
