@@ -52,9 +52,16 @@ export function StockPrice({ props: symbol }: { props: string }) {
   }, [symbol, resolvedTheme])
 
   return (
-    <div style={{ height: '500px' }}>
-      <div className="tradingview-widget-container" ref={container}>
-        <div className="tradingview-widget-container__widget"></div>
+    <div className="h-[500px] w-full min-w-0 rounded-2xl overflow-hidden border border-border/80 bg-card shadow-xs">
+      <div
+        className="tradingview-widget-container"
+        ref={container}
+        style={{ height: '100%', width: '100%' }}
+      >
+        <div
+          className="tradingview-widget-container__widget"
+          style={{ height: 'calc(100% - 32px)', width: '100%' }}
+        ></div>
         <div className="tradingview-widget-copyright">
           <a
             href="https://www.tradingview.com/"

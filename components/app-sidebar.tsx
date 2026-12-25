@@ -271,19 +271,14 @@ export function AppSidebar() {
           href="/earnings-call"
           onClick={() => setMobileOpen(false)}
           className={cn(
-            'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
+            'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
             pathname === '/earnings-call'
               ? 'bg-accent text-accent-foreground font-semibold'
               : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
           )}
         >
-          <span className="inline-flex items-center gap-2">
-            <Radio className="size-4 shrink-0 text-[#A9471D] dark:text-[#FFB010]" aria-hidden="true" />
-            <span>{lang === 'zh' ? '法說會總覽' : 'Earnings Calls'}</span>
-          </span>
-          <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-mono font-bold text-secondary-foreground">
-            MOPS
-          </span>
+          <Radio className="size-4 shrink-0 text-[#A9471D] dark:text-[#FFB010]" aria-hidden="true" />
+          <span>{lang === 'zh' ? '法說會總覽' : 'Earnings Calls'}</span>
         </Link>
 
         {/* Magnifying Glass Search Input */}

@@ -10,14 +10,9 @@ import { useUserApiKey } from '@/lib/hooks/use-user-api-key'
 import Link from 'next/link'
 
 import {
-  TrendingUp,
   Radio,
   Calendar,
   BarChart3,
-  ArrowRight,
-  MessageSquare,
-  Activity,
-  Sparkles,
   RotateCw
 } from 'lucide-react'
 
@@ -480,262 +475,157 @@ export function EmptyScreen({ wide = false }: { wide?: boolean }) {
     <div
       className={`mx-auto w-full px-3 sm:px-4 py-4 sm:py-6 space-y-6 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}
     >
-      {/* Editorial Header - Pure and unnested, eliminating patchwork and card-in-card clutter */}
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/60 px-3 py-1 text-xs font-semibold text-foreground">
-            <TrendingUp className="size-3.5 text-[#A9471D] dark:text-[#FFB010]" />
-            <span>888 StockBot · {lang === 'zh' ? 'AI 智慧投資情報' : 'AI Market Intelligence'}</span>
-          </span>
-          <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-600/25">
-            Live v4.5
-          </span>
-        </div>
-
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-          {lang === 'zh'
-            ? '深入剖析台美股 · 即時連網情報與法人展望'
-            : 'Institutional-Grade Market Intelligence & Analysis'}
+      <div className="space-y-1">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+          {lang === 'zh' ? '888 StockBot' : '888 StockBot'}
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-3xl">
-          {lang === 'zh'
-            ? '整合公開資訊觀測站 (MOPS) 重訊、TWSE/TPEX 官方 Webcast、美股 Earnings Call、TradingView 即時圖表、Yahoo Finance 原生財報與 16 位投資大師與量化模型。'
-            : 'Integrating MOPS earnings calls, TWSE/TPEX official webcasts, US corporate earnings, interactive TradingView charts, Yahoo Fundamentals, and 16-master consensus models.'}
-        </p>
       </div>
 
-      {/* Primary Feature Bar - High visibility for 法說會總覽 and quick actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {/* Feature 1: 法說會總覽 */}
-        <div className="flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 shadow-2xs hover:border-foreground/30 hover:shadow-sm transition-all">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg bg-accent text-accent-foreground border border-border">
-                  <Radio className="size-4" />
-                </span>
-                <span>{lang === 'zh' ? '法人說明會總覽' : 'Earnings Calls'}</span>
-              </span>
-              <span className="rounded bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground border border-border">
-                MOPS
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-1">
-              {lang === 'zh'
-                ? '台美股法說會日程、官方影音直播、簡報 PDF 下載與 2MD AI 秒級指引萃取。'
-                : 'Corporate earnings call dates, live webcasts, PDF decks & AI guidance extraction.'}
-            </p>
+      {/* 3 Compact Quick Actions */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <Link
+          href="/earnings-call"
+          className="group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted/60"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Radio className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+            <span className="text-sm font-medium text-foreground truncate">
+              {lang === 'zh' ? '法人說明會' : 'Earnings Calls'}
+            </span>
           </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </Link>
 
-          <div className="mt-4 pt-3 border-t border-border/60 flex flex-col gap-2">
-            <Link
-              href="/earnings-call"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:opacity-90 transition-opacity"
-            >
-              <span>{lang === 'zh' ? '開啟法說會總覽頁' : 'Open Earnings Dashboard'}</span>
-              <ArrowRight className="size-3.5" />
-            </Link>
-            <button
-              type="button"
-              onClick={() =>
-                handlePromptClick(
-                  lang === 'zh'
-                    ? '近期台股與美股有哪些法人說明會？'
-                    : 'Show me upcoming corporate earnings calls and investor conferences'
-                )
-              }
-              className="inline-flex items-center gap-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground hover:underline truncate cursor-pointer"
-            >
-              <MessageSquare className="size-3 shrink-0" />
-              <span className="truncate">{lang === 'zh' ? '在對話中列出近期法說會' : 'List recent calls in chat'}</span>
-            </button>
+        <button
+          type="button"
+          onClick={() =>
+            handlePromptClick(
+              lang === 'zh'
+                ? '今晚有什麼重大總經數據？'
+                : 'What are the key global economic events and data releases tonight?'
+            )
+          }
+          className="group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted/60 cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Calendar className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+            <span className="text-sm font-medium text-foreground truncate">
+              {lang === 'zh' ? '全球總經日曆' : 'Macro Calendar'}
+            </span>
           </div>
-        </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
 
-        {/* Feature 2: 全球重大總經日曆 */}
-        <div className="flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 shadow-2xs hover:border-foreground/30 hover:shadow-sm transition-all">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg bg-sky-500/10 text-[#17324D] dark:text-sky-300 border border-sky-500/20">
-                  <Calendar className="size-4" />
-                </span>
-                <span>{lang === 'zh' ? '全球重大總經日曆' : 'Macro Calendar'}</span>
-              </span>
-              <span className="rounded bg-sky-500/10 px-2 py-0.5 text-xs font-semibold text-[#17324D] dark:text-sky-300 border border-sky-500/20">
-                Investing
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-1">
-              {lang === 'zh'
-                ? '即時追蹤美股盤前期指、恐慌指數 VIX、非農 NFP、CPI 與各國央行利率決策。'
-                : 'Live US pre-market futures, VIX index, NFP, CPI & central bank interest decisions.'}
-            </p>
+        <button
+          type="button"
+          onClick={() =>
+            handlePromptClick(
+              lang === 'zh'
+                ? '請整理台積電 (2330) 最新財務數據與估值'
+                : 'Summarize the latest financials and valuation for TSMC (2330)'
+            )
+          }
+          className="group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted/60 cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BarChart3 className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+            <span className="text-sm font-medium text-foreground truncate">
+              {lang === 'zh' ? '財務數據與估值' : 'Financials & Valuation'}
+            </span>
           </div>
-
-          <div className="mt-4 pt-3 border-t border-border/60 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                handlePromptClick(
-                  lang === 'zh'
-                    ? '今晚有什麼重大總經數據？'
-                    : 'What are the key global economic events and data releases tonight?'
-                )
-              }
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-semibold text-foreground shadow-2xs hover:bg-muted transition-colors cursor-pointer"
-            >
-              <span>{lang === 'zh' ? '查詢今晚總經數據' : "Check Tonight's Events"}</span>
-              <ArrowRight className="size-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                handlePromptClick(
-                  lang === 'zh'
-                    ? '美股盤前期貨與經濟日曆'
-                    : 'Show me US pre-market futures and economic calendar'
-                )
-              }
-              className="inline-flex items-center gap-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground hover:underline truncate cursor-pointer"
-            >
-              <MessageSquare className="size-3 shrink-0" />
-              <span className="truncate">{lang === 'zh' ? '美股盤前期指與風向' : 'US pre-market futures'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Feature 3: 原生財報與大師分析 */}
-        <div className="flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 shadow-2xs hover:border-foreground/30 hover:shadow-sm transition-all">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-800 dark:text-amber-400 border border-amber-600/25">
-                  <BarChart3 className="size-4" />
-                </span>
-                <span>{lang === 'zh' ? '原生財報與大師觀點' : 'Financials & Masters'}</span>
-              </span>
-              <span className="rounded bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-400 border border-amber-600/25">
-                2MD AI
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-1">
-              {lang === 'zh'
-                ? '查詢台美股營收、毛利、本益比與估值，或點擊下方附件按鈕上傳任意財報 PDF 秒級剖析。'
-                : 'Yahoo Fundamentals, balance sheets, DCF valuation and multi-analyst consensus.'}
-            </p>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-border/60 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                handlePromptClick(
-                  lang === 'zh'
-                    ? '請整理台積電 (2330) 最新財務數據與估值'
-                    : 'Summarize the latest financials and valuation for TSMC (2330)'
-                )
-              }
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-semibold text-foreground shadow-2xs hover:bg-muted transition-colors cursor-pointer"
-            >
-              <span>{lang === 'zh' ? '台積電最新財務數據' : 'TSMC Financials'}</span>
-              <ArrowRight className="size-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                handlePromptClick(
-                  lang === 'zh'
-                    ? '請用多位投資大師分析股票代號 AAPL（Apple）的投資價值'
-                    : 'Give me a multi-analyst investment view of ticker AAPL (Apple)'
-                )
-              }
-              className="inline-flex items-center gap-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground hover:underline truncate cursor-pointer"
-            >
-              <MessageSquare className="size-3 shrink-0" />
-              <span className="truncate">{lang === 'zh' ? 'Apple 16 位大師圓桌評價' : 'Apple multi-analyst evaluation'}</span>
-            </button>
-          </div>
-        </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
       </div>
 
-      {/* Suggestions Section: Clean, flowable, zero-overlap */}
-      <div className="pt-2 space-y-3">
+      {/* Suggestions Section */}
+      <div className="pt-1 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-xs sm:text-sm font-semibold text-foreground">
-              {promptLabels[promptLabelIndex]}
-            </span>
-            <span className="inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-[#A9471D] dark:text-[#FFB010] border border-border">
-              {promptModes[promptLabelIndex % promptModes.length]}
-            </span>
-          </div>
+          <span className="text-xs sm:text-sm font-medium text-muted-foreground">
+            {lang === 'zh' ? '常用提問' : 'Suggested prompts'}
+          </span>
 
           <button
             type="button"
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-2xs hover:bg-muted transition-colors cursor-pointer"
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
             onClick={handleShuffle}
-            aria-label={lang === 'zh' ? '換一批提示' : 'Show new prompts'}
+            aria-label={lang === 'zh' ? '換一批' : 'Refresh prompts'}
           >
             <RotateCw className="size-3 text-muted-foreground" />
             <span>{lang === 'zh' ? '換一批' : 'Shuffle'}</span>
           </button>
         </div>
 
-        {/* 6 Suggestion Cards in Responsive Grid */}
+        {/* 6 Suggestion Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-          {displayExamples.map((example, index) => {
-            const isEarningsCall = /法說|法人說明會|earnings\s*call/i.test(
-              `${example.heading} ${example.message}`
-            )
-            const isMacro =
-              !isEarningsCall &&
-              /總經|期指|非農|日曆|大宗商品|宏觀|Macro|NFP|Futures/i.test(
-                `${example.heading} ${example.message}`
-              )
-            return (
-              <div
-                key={`${lang}-${example.heading}-${index}`}
-                role="button"
-                tabIndex={0}
-                className="group flex flex-col justify-between rounded-xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-2xs transition-all hover:border-foreground/30 hover:bg-muted/40 cursor-pointer text-left"
-                onClick={() => handlePromptClick(example.message)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    void handlePromptClick(example.message)
-                  }
-                }}
-              >
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    {isEarningsCall ? (
-                      <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground border border-border">
-                        <Radio className="size-3" />
-                        <span>{lang === 'zh' ? '法說' : 'Earnings'}</span>
-                      </span>
-                    ) : isMacro ? (
-                      <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-semibold text-[#17324D] dark:text-sky-300 border border-sky-500/20">
-                        <Activity className="size-3" />
-                        <span>{lang === 'zh' ? '總經' : 'Macro'}</span>
-                      </span>
-                    ) : (
-                      <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground border border-border/60">
-                        <Sparkles className="size-3 text-amber-500" />
-                        <span>{lang === 'zh' ? '研調' : 'Research'}</span>
-                      </span>
-                    )}
-                    <h2 className="text-xs sm:text-sm font-semibold text-foreground group-hover:text-[#A9471D] dark:group-hover:text-[#FFB010] transition-colors truncate">
-                      {example.heading}
-                    </h2>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
-                    {example.subheading}
-                  </p>
-                </div>
+          {displayExamples.map((example, index) => (
+            <div
+              key={`${lang}-${example.heading}-${index}`}
+              role="button"
+              tabIndex={0}
+              className="group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card p-3 sm:p-3.5 transition-colors hover:border-foreground/30 hover:bg-muted/40 cursor-pointer text-left"
+              onClick={() => handlePromptClick(example.message)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  void handlePromptClick(example.message)
+                }
+              }}
+            >
+              <div className="min-w-0 space-y-1">
+                <h2 className="text-xs sm:text-sm font-medium text-foreground truncate">
+                  {example.heading}
+                </h2>
+                <p className="text-xs text-muted-foreground line-clamp-1">
+                  {example.subheading}
+                </p>
               </div>
-            )
-          })}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </div>
+          ))}
         </div>
       </div>
     </div>

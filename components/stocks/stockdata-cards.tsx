@@ -31,12 +31,17 @@ function titleFromRow(row: StockdataRecord, fallback: string) {
 }
 
 function SourceMeta({ result }: { result: StockdataResult<unknown> }) {
+  const hasAsOf = Boolean(result.source.asOf)
+  const isException = result.status !== 'live'
+  if (!hasAsOf && !isException) return null
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-      <span className="rounded-full border px-2 py-0.5">Stockdata REST</span>
-      <span>狀態：{result.status}</span>
-      {result.source.asOf && <span>資料截至：{result.source.asOf}</span>}
-      <span>擷取：{result.source.fetchedAt}</span>
+    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      {hasAsOf && <span>{result.source.asOf}</span>}
+      {isException && (
+        <span className="rounded px-1.5 py-0.5 font-medium bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+          {result.status}
+        </span>
+      )}
     </div>
   )
 }
@@ -57,7 +62,6 @@ function ResultShell({
       <header className="mb-3.5 border-b border-slate-100 pb-3 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">{title}</h3>
-          <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">外部量化資料</span>
         </div>
         <SourceMeta result={result} />
       </header>
@@ -125,16 +129,13 @@ export function CompanyProfileCard({ result, ticker }: { result: StockdataResult
   return <ResultShell title={`${display(data?.name) !== '—' ? display(data?.name) : ticker || '公司'} 公司簡介與即時新聞`} result={result}>
     {hasProfile ? <div className="grid gap-2.5 sm:grid-cols-2">{['ticker', 'name', 'industry', 'business_summary', 'chairman', 'market_cap', 'established'].map(key => <div key={key} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-zinc-900"><span className="text-xs font-medium text-muted-foreground">{key}</span><p className="mt-1 font-medium leading-relaxed text-foreground">{display(data?.[key])}</p></div>)}</div> : <GenericRows result={result} fallback="目前沒有可核實的公司資料。" />}
     {hasProfile && (
-      <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t text-sm sm:text-base">
-        <span className="text-muted-foreground font-medium">需要查看母子公司與轉投資關係？</span>
-        <a
-          href={`/?q=${encodeURIComponent(`${display(data?.name) !== '—' ? display(data?.name) : ticker || ''} 關係企業與轉投資圖譜`)}`}
-          className="text-indigo-600 dark:text-indigo-400 hover:underline font-bold inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <span>查看台灣公司關係網圖譜</span>
-          <span>→</span>
-        </a>
-      </div>
+      <a
+        href={`/?q=${encodeURIComponent(`${display(data?.name) !== '—' ? display(data?.name) : ticker || ''} 關係企業與轉投資圖譜`)}`}
+        className="group mt-4 flex items-center justify-between gap-2 pt-3 border-t text-sm text-foreground/90 hover:text-foreground transition-colors cursor-pointer"
+      >
+        <span className="font-medium">查看台灣公司關係網圖譜</span>
+        <span className="text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true">›</span>
+      </a>
     )}
     {news.length > 0 && <div className="mt-3 space-y-2">{news.slice(0, 5).map((item, index) => <a key={`${display(item.title)}-${index}`} className="block rounded-lg border p-3 text-sm hover:border-violet-400" href={typeof item.url === 'string' && item.url.startsWith('http') ? item.url : '#'} target="_blank" rel="noreferrer"><p className="font-semibold text-foreground">{display(item.title)}</p><p className="mt-1 text-muted-foreground leading-relaxed">{display(item.snippet)}</p></a>)}</div>}
   </ResultShell>

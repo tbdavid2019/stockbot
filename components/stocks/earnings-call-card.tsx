@@ -698,7 +698,7 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
                 : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
-            <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="size-2 rounded-full bg-emerald-500" />
             <span>{lang === 'zh' ? '今日召開' : 'Today & Live'} ({counts.live})</span>
           </button>
           <button
@@ -857,7 +857,7 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
                               </span>
                               {isLive && (
                                 <span className="inline-flex items-center gap-1 text-sm font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-0.5 rounded border border-rose-500/30">
-                                  <span className="size-1.5 rounded-full bg-rose-500 animate-ping" />
+                                  <span className="size-1.5 rounded-full bg-rose-500" />
                                   <span>LIVE</span>
                                 </span>
                               )}
@@ -893,7 +893,7 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
                               onClick={e => e.stopPropagation()}
                               className={`p-2 rounded-lg border transition-colors shadow-2xs ${
                                 isLive
-                                  ? 'bg-rose-600 text-white border-rose-600 hover:bg-rose-700 animate-pulse'
+                                  ? 'bg-rose-600 text-white border-rose-600 hover:bg-rose-700'
                                   : 'border-border bg-card hover:bg-muted text-foreground/80'
                               }`}
                               title={isLive ? (lang === 'zh' ? '觀看線上直播' : 'Live Stream') : (lang === 'zh' ? '影音回放' : 'Webcast Replay')}

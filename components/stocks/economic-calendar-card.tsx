@@ -16,44 +16,40 @@ export function EconomicCalendarCard({
     return data.economicEvents.filter(e => e.status === filter)
   }, [data.economicEvents, filter])
 
+  const isExceptionalBias = data.sentimentSummary.bias !== 'Neutral'
   const sentimentColor =
-    data.sentimentSummary.bias === 'Risk-On'
-      ? 'border-emerald-500/30 bg-emerald-50/70 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-      : data.sentimentSummary.bias === 'Risk-Off'
+    data.sentimentSummary.bias === 'Risk-Off'
       ? 'border-rose-500/30 bg-rose-50/70 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
-      : 'border-amber-500/30 bg-amber-50/70 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+      : 'border-emerald-500/30 bg-emerald-50/70 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
 
   return (
     <section className="w-full min-w-0 rounded-2xl border border-border bg-card p-3.5 shadow-sm sm:p-6 text-card-foreground my-3">
       {/* Header */}
       <header className="mb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800">
         <div>
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#17324D] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 px-2.5 py-1 rounded-full border border-sky-200 dark:border-sky-800">
-              Investing.com 總經情報
-            </span>
-            <span className="text-xs text-muted-foreground bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full font-mono">
-              資料時間: {data.asOfDate}
-            </span>
-          </div>
-          <h3 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50 flex items-center gap-2">
-            <span>全球重大總經日曆 & 跨資產風向儀</span>
+          <h3 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            全球總經日曆 & 跨資產行情
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            透過 2MD Fast Reader 即時萃取 Investing.com 總經日曆、三大期指盤前行情、美債殖利率曲線與大宗商品聯動。
-          </p>
+          {data.asOfDate && (
+            <p className="text-xs text-muted-foreground mt-1 font-mono">
+              {data.asOfDate}
+            </p>
+          )}
         </div>
 
-        {/* Sentiment Box */}
-        <div className={`rounded-xl border p-3 text-xs sm:text-sm shrink-0 sm:max-w-xs ${sentimentColor}`}>
-          <div className="flex items-center gap-1.5 font-bold uppercase tracking-wide">
-            <span>{data.sentimentSummary.bias === 'Risk-On' ? '🟢' : data.sentimentSummary.bias === 'Risk-Off' ? '🔴' : '⚪'}</span>
-            <span>{data.sentimentSummary.bias} 風向評估</span>
+        {/* Sentiment: colored callout strictly for non-neutral exceptions */}
+        {isExceptionalBias ? (
+          <div className={`rounded-xl border px-3 py-2 text-xs sm:text-sm shrink-0 sm:max-w-xs ${sentimentColor}`}>
+            <div className="font-bold">{data.sentimentSummary.bias}</div>
+            <p className="text-xs mt-0.5 leading-snug opacity-95">
+              {data.sentimentSummary.summaryText}
+            </p>
           </div>
-          <p className="text-xs mt-1 leading-snug opacity-95">
+        ) : (
+          <p className="text-xs sm:text-sm text-muted-foreground shrink-0 sm:max-w-xs leading-snug">
             {data.sentimentSummary.summaryText}
           </p>
-        </div>
+        )}
       </header>
 
       {/* Cross-Asset Macro & Futures Grid */}
@@ -219,10 +215,8 @@ export function EconomicCalendarCard({
                       <td className="py-3 pr-3 font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         {evt.time}
                       </td>
-                      <td className="py-3 p-2.5 whitespace-nowrap">
-                        <span className="text-xs px-2 py-0.5 rounded-md font-bold bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-slate-200">
-                          {evt.country}
-                        </span>
+                      <td className="py-3 p-2.5 whitespace-nowrap text-xs font-medium text-muted-foreground">
+                        {evt.country}
                       </td>
                       <td className="py-3 p-2.5 font-medium text-slate-900 dark:text-slate-100 max-w-xs sm:max-w-md">
                         {evt.url ? (
@@ -239,15 +233,13 @@ export function EconomicCalendarCard({
                         )}
                       </td>
                       <td className="py-3 p-2.5 text-center whitespace-nowrap">
-                        <span
-                          className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
-                            isHigh
-                              ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
-                              : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400'
-                          }`}
-                        >
-                          {isHigh ? '★★★ 高' : '★★ 中'}
-                        </span>
+                        {isHigh ? (
+                          <span className="text-xs px-2 py-0.5 rounded font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400">
+                            高
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">中</span>
+                        )}
                       </td>
                       <td className="py-3 p-2.5 font-mono font-bold text-right text-slate-900 dark:text-slate-100 whitespace-nowrap">
                         {evt.actual || '—'}

@@ -25,19 +25,16 @@ export function SepaStrategyCard({
     <section className="w-full rounded-2xl border border-border bg-card p-5 shadow-sm text-card-foreground sm:p-6">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
         <div>
-          <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#A9471D] dark:text-[#FFB010]">
-            Minervini SEPA 趨勢動能
-          </p>
-          <h3 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight">{symbol} 趨勢模板</h3>
-          <p className="mt-0.5 text-xs sm:text-sm text-muted-foreground">
-            {data.score}/8 項條件通過 · RS 強度評級 {data.rsRating.toFixed(0)}
+          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">{symbol} SEPA 趨勢模板</h3>
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+            {data.score}/8 項條件通過 · RS 強度評級 {data.rsRating.toFixed(0)} · {data.stageLabel}
           </p>
         </div>
-        <span
-          className={`rounded-full px-3.5 py-1 text-xs sm:text-sm font-bold ${data.stage === 2 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800'}`}
-        >
-          {data.stageLabel}
-        </span>
+        {data.stage !== 2 && (
+          <span className="rounded-md px-2.5 py-1 text-xs sm:text-sm font-medium bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            {data.stageLabel}
+          </span>
+        )}
       </header>
       <div className="grid gap-2.5 sm:grid-cols-2">
         {data.conditions.map(condition => (

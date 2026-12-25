@@ -96,54 +96,31 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
       {/* 1. Header Section */}
       <div className="p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 flex items-center justify-center font-semibold text-lg border border-blue-200 dark:border-blue-900">
+          <div className="w-10 h-10 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center border border-zinc-200 dark:border-zinc-700">
             <Landmark className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base sm:text-lg font-bold tracking-tight">
-                {company.name} {company.symbol ? `(${company.symbol})` : ''}
-              </h3>
-              {company.sectorLabel && (
-                <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700">
-                  {company.sectorLabel}
-                </span>
-              )}
-              <span className="px-2 py-0.5 text-xs rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-medium">
-                {report ? '政府標案先行指標' : '標案檢索'}
-              </span>
-            </div>
+            <h3 className="text-base sm:text-lg font-bold tracking-tight">
+              {company.name} {company.symbol ? `(${company.symbol})` : ''}
+            </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-1">
-              {company.legalName} • 資料源：ToBid / 行政院公共工程委員會
+              {[company.legalName, company.sectorLabel].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>
 
-        {/* Article 101 Compliance Badge */}
-        {company.symbol || report ? (
-          <div>
-            {complianceStatus === 'debarred' ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-800 dark:text-red-200 text-xs font-semibold">
-                <ShieldAlert className="w-4 h-4 text-red-600 dark:text-red-400" />
-                <span>採購法第 101 條停權列管中</span>
-              </div>
-            ) : complianceStatus === 'clean' ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-medium">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>投標資格：正常合規</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 text-xs font-medium">
-                <ShieldAlert className="w-4 h-4 text-zinc-500" />
-                <span>投標資格：待連線核實</span>
-              </div>
-            )}
+        {/* Article 101 Compliance Badge: shown strictly for exceptions */}
+        {(company.symbol || report) && complianceStatus === 'debarred' ? (
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-800 dark:text-red-200 text-xs font-semibold">
+            <ShieldAlert className="w-4 h-4 text-red-600 dark:text-red-400" />
+            <span>採購法第 101 條停權列管中</span>
           </div>
-        ) : (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-medium">
-            <span>全市場公告搜尋</span>
+        ) : (company.symbol || report) && complianceStatus !== 'clean' ? (
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 text-xs font-medium">
+            <ShieldAlert className="w-4 h-4 text-zinc-500" />
+            <span>投標資格待核實</span>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* 2. Red Alert Warning Banner if Debarred */}
@@ -231,12 +208,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
             </div>
           </div>
         </div>
-      ) : (
-        <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
-          <FileText className="w-4 h-4 text-blue-500 shrink-0" />
-          <span>全市場檢索模式：下方為關鍵字即時檢索之最新政府公告、決標標案與採購預告紀錄。</span>
-        </div>
-      )}
+      ) : null}
 
       {/* 4. Tab Navigation */}
       <div>

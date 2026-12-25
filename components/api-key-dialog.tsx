@@ -18,7 +18,6 @@ import {
 } from '@/lib/hooks/use-user-api-key'
 import {
   KeyRound,
-  ShieldCheck,
   Eye,
   EyeOff,
   Check,
@@ -27,7 +26,6 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
-  Sparkles,
   AlertCircle
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -229,28 +227,14 @@ export function ApiKeyDialog() {
               <DialogTitle className="text-base sm:text-xl font-bold tracking-tight text-foreground">
                 自備金鑰設定 (BYOK)
               </DialogTitle>
-              <DialogDescription className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 font-medium">
-                自備 API Key 暢享無限制分析 · 伺服器零留存保證
+              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                金鑰僅儲存於本機瀏覽器，不寫入伺服器資料庫。
               </DialogDescription>
             </div>
           </div>
         </div>
 
         <div className="max-h-[75dvh] overflow-y-auto px-4 py-4 sm:px-7 sm:py-6 space-y-4 sm:space-y-5">
-          {/* 安全保證卡片 */}
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                  純本機儲存 · 伺服器絕不留存
-                </div>
-                <p className="text-xs sm:text-[13px] leading-relaxed text-muted-foreground">
-                  您的金鑰僅儲存於您目前的瀏覽器 LocalStorage。發起分析時僅透過伺服器記憶體無狀態轉發，完成即銷毀，絕不寫入伺服器硬碟或資料庫。
-                </p>
-              </div>
-            </div>
-          </div>
 
           {/* Provider 選擇分頁 */}
           <div className="space-y-2">
@@ -350,8 +334,8 @@ export function ApiKeyDialog() {
                 {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
             </div>
-            <p className="text-xs text-muted-foreground leading-normal mt-1">
-              支援智慧貼上識別（貼入 gsk_ 或 AIza 自動辨識提供商）。
+            <p className="text-xs text-muted-foreground leading-normal mt-1 sr-only">
+              支援自動辨識提供商。
             </p>
           </div>
 
@@ -386,15 +370,13 @@ export function ApiKeyDialog() {
               placeholder="從清單選擇，或輸入模型 ID"
               className="h-10 w-full rounded-lg border border-border bg-card px-3 py-2 font-mono text-sm text-foreground focus:border-[#17324D] dark:focus:border-[#FFB010] focus:outline-none focus:ring-1 focus:ring-[#17324D] dark:focus:ring-[#FFB010]"
             />
-            <p className="text-xs leading-normal text-muted-foreground" role="status">
-              {isLoadingModels ? '正在向供應商取得此金鑰可用的模型…'
-                : modelListError || (models.length > 0 ? '清單由供應商即時回傳。選擇支援文字對話與工具呼叫的模型，再測試連線。' : '輸入 API Key 後會自動載入可用模型；也可手動輸入模型 ID。')}
-            </p>
-            {provider === 'gemini' && model === 'gemini-flash-latest' && (
-              <p className="text-xs text-muted-foreground">自動跟隨 Google 最新 Flash 模型。</p>
+            {(isLoadingModels || modelListError) && (
+              <p className="text-xs leading-normal text-muted-foreground" role="status">
+                {isLoadingModels ? '正在取得可用模型…' : modelListError}
+              </p>
             )}
             {models.length > 0 && model.trim() && !models.some(item => item.id === model.trim()) && (
-              <p className="text-xs text-amber-700 dark:text-amber-400">目前設定的模型未出現在這次清單，請重新選擇或測試自訂模型。</p>
+              <p className="text-xs text-amber-700 dark:text-amber-400">目前設定的模型未出現在清單，請重新選擇或測試連線。</p>
             )}
           </div>
 
@@ -460,10 +442,10 @@ export function ApiKeyDialog() {
                 type="button"
                 onClick={handleClear}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/20 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400 transition-colors"
-                title="清除目前金鑰，恢復使用伺服器預設免費額度"
+                title="清除目前金鑰，恢復使用伺服器預設額度"
               >
                 <Trash2 className="size-4" />
-                清除自備金鑰
+                清除金鑰
               </button>
             )}
           </div>
@@ -489,10 +471,9 @@ export function ApiKeyDialog() {
               type="button"
               onClick={handleSave}
               disabled={!apiKey.trim() || !model.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2 text-sm font-bold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
-              <Sparkles className="size-4" />
-              儲存並啟用
+              儲存
             </button>
           </div>
         </div>

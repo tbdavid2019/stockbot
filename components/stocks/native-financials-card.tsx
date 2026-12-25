@@ -213,17 +213,9 @@ export function NativeFinancialsCard({ symbol }: NativeFinancialsCardProps) {
             <BarChart3 className="size-4 sm:size-5" />
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base sm:text-2xl tracking-tight break-words">
-                {formattedSymbol || symbol} 核心財務報表與指標分析
-              </h3>
-              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-semibold shrink-0">
-                最新財報
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              涵蓋估值倍數、獲利能力 (ROE/淨利率)、財務體質與成長趨勢
-            </p>
+            <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base sm:text-2xl tracking-tight break-words">
+              {formattedSymbol || symbol} 財務指標
+            </h3>
           </div>
         </div>
 
@@ -241,10 +233,9 @@ export function NativeFinancialsCard({ symbol }: NativeFinancialsCardProps) {
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-10 space-y-2.5">
-          <div className="size-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
+        <div className="min-h-[210px] w-full rounded-xl bg-muted/40 p-4 flex items-center justify-center">
           <span className="text-xs sm:text-sm text-muted-foreground">
-            正在檢索財報與財務指標...
+            載入中...
           </span>
         </div>
       ) : error ? (

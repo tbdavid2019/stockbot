@@ -19,16 +19,23 @@ export function EtfPremiumCard({
     <section className="w-full rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-zinc-950 sm:p-6">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
         <div>
-          <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-fuchsia-600 dark:text-fuchsia-400">
-            ETF NAV Monitor 淨值監控
-          </p>
-          <h3 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight">{data.symbol} 溢折價與 Dealer GEX</h3>
+          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">{data.symbol} 溢折價與 Dealer GEX</h3>
         </div>
-        <span
-          className={`rounded-full px-3.5 py-1 text-xs sm:text-sm font-bold border ${data.direction === 'premium' && hasNav ? 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' : data.direction === 'discount' && hasNav ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-slate-300 dark:border-zinc-700'}`}
-        >
-          {label}
-        </span>
+        {(!hasNav || data.direction === 'premium' || data.direction === 'discount') ? (
+          <span
+            className={`rounded-md px-2.5 py-1 text-xs sm:text-sm font-medium border ${
+              !hasNav
+                ? 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-slate-300 dark:border-zinc-700'
+                : data.direction === 'premium'
+                  ? 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                  : 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+            }`}
+          >
+            {label}
+          </span>
+        ) : (
+          <span className="text-xs sm:text-sm text-muted-foreground">{label}</span>
+        )}
       </header>
       <div className="grid gap-3.5 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-100 dark:border-zinc-800 bg-slate-50/80 p-4 text-xs sm:text-sm dark:bg-zinc-900/80">

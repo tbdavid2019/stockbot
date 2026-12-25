@@ -22,14 +22,15 @@ export function StockLiquidityCard({ symbol, data }: Props) {
     <section className="w-full rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-zinc-950 sm:p-6">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
         <div>
-          <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
-            Market Microstructure 市場微結構
-          </p>
-          <h3 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight">{symbol} 流動性與衝擊成本分析</h3>
+          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">{symbol} 流動性與衝擊成本分析</h3>
         </div>
-        <span className="rounded-full bg-cyan-100 px-3.5 py-1 text-xs sm:text-sm font-bold text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
-          流動性評級：{tier}
-        </span>
+        {data.impact.impactBps >= 50 ? (
+          <span className="rounded-md bg-amber-100 px-2.5 py-1 text-xs sm:text-sm font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            流動性：{tier}
+          </span>
+        ) : (
+          <span className="text-xs sm:text-sm text-muted-foreground">流動性：{tier}</span>
+        )}
       </header>
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-100 dark:border-zinc-800 bg-slate-50/80 p-4 text-xs sm:text-sm dark:bg-zinc-900/80">
