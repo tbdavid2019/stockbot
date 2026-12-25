@@ -179,11 +179,7 @@ export function SpinnerMessage() {
           {spinner}
           <span>正在即時檢索數據與 AI 分析中...</span>
         </div>
-        <div className="max-w-xl space-y-2 rounded-xl border border-border/60 bg-card/70 p-3.5 shadow-2xs">
-          <div className="h-3 w-2/5 animate-pulse rounded bg-muted" />
-          <div className="h-3 w-4/5 animate-pulse rounded bg-muted/80" />
-          <div className="h-3 w-3/5 animate-pulse rounded bg-muted/60" />
-        </div>
+        <div className="h-14 max-w-xl animate-pulse rounded-xl border border-border/60 bg-muted/60" />
       </div>
     </div>
   )

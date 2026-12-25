@@ -123,7 +123,7 @@ export function GovBidsCard({ data, standalone = false }: GovBidsCardProps) {
         {company.symbol || report ? (
           <div>
             {complianceStatus === 'debarred' ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-800 dark:text-red-200 text-xs font-semibold animate-pulse">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-800 dark:text-red-200 text-xs font-semibold">
                 <ShieldAlert className="w-4 h-4 text-red-600 dark:text-red-400" />
                 <span>採購法第 101 條停權列管中</span>
               </div>
