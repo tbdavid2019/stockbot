@@ -35,7 +35,7 @@ export function PromptForm({
   input: string
   setInput: (value: string) => void
 }) {
-  const { formRef, onKeyDown } = useEnterSubmit()
+  const { formRef, onKeyDown, onCompositionStart, onCompositionEnd } = useEnterSubmit()
   const inputRef = React.useRef<HTMLTextAreaElement>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const { submitUserMessage } = useActions()
@@ -298,6 +298,8 @@ export function PromptForm({
             ref={inputRef}
             tabIndex={0}
             onKeyDown={onKeyDown}
+            onCompositionStart={onCompositionStart}
+            onCompositionEnd={onCompositionEnd}
             disabled={isSubmitting}
             aria-label={lang === 'en' ? 'Chat message input' : '輸入股票分析問題'}
             placeholder={

@@ -37,6 +37,7 @@ import {
 } from '@/lib/chat-history'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { useImeGuard } from '@/lib/ime'
 
 function formatCompactTime(timestamp: number): string {
   if (!timestamp) return ''
@@ -58,6 +59,7 @@ export function AppSidebar() {
   const pathname = usePathname()
   const [lang] = useLocalStorage<'zh' | 'en'>('stockbot_lang', 'zh')
   const { openDialog, hasCustomKey } = useUserApiKey()
+  const renameIme = useImeGuard()
 
   // Desktop: open by default (Antigravity style); Mobile: closed by default
   const [desktopOpen, setDesktopOpen] = React.useState(true)
@@ -369,6 +371,9 @@ export function AppSidebar() {
                       type="text"
                       value={editTitle}
                       onChange={e => setEditTitle(e.target.value)}
+                      onKeyDown={renameIme.blockImeEnterSubmit}
+                      onCompositionStart={renameIme.onCompositionStart}
+                      onCompositionEnd={renameIme.onCompositionEnd}
                       autoFocus
                       className="h-6 flex-1 min-w-0 rounded border border-border bg-background px-1.5 text-xs text-foreground focus:outline-none"
                     />

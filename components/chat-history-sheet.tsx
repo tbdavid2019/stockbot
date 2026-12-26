@@ -46,6 +46,7 @@ import {
 } from '@/lib/chat-history'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { useImeGuard } from '@/lib/ime'
 
 function formatSessionTime(timestamp: number): string {
   if (!timestamp) return ''
@@ -101,6 +102,7 @@ export function ChatHistorySheet({
   const [searchQuery, setSearchQuery] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
+  const renameIme = useImeGuard()
 
   // Load sessions from localStorage
   const loadSessions = () => {
@@ -461,8 +463,10 @@ export function ChatHistorySheet({
                       onChange={e => setEditTitle(e.target.value)}
                       className="h-8 text-xs"
                       autoFocus
+                      onCompositionStart={renameIme.onCompositionStart}
+                      onCompositionEnd={renameIme.onCompositionEnd}
                       onKeyDown={e => {
-                        if (e.key === 'Enter')
+                        if (e.key === 'Enter' && !renameIme.isImeEvent(e))
                           handleSaveEdit(e as any, session.id)
                         if (e.key === 'Escape') handleCancelEdit(e as any)
                       }}

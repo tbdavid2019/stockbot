@@ -5,6 +5,7 @@ import type { EarningsCallDashboardResult, EarningsCallItem } from '@/lib/quant/
 import { computeConferenceStatus, formatDualTimezone, getNowDateString } from '@/lib/quant/earnings-call'
 import { useUserApiKey } from '@/lib/hooks/use-user-api-key'
 import { useLocalStorage } from '@/lib/hooks/use-local-storage'
+import { useImeGuard } from '@/lib/ime'
 import { MemoizedReactMarkdown } from '@/components/markdown'
 import remarkGfm from 'remark-gfm'
 import {
@@ -76,6 +77,7 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
   const [lang] = useLocalStorage<'zh' | 'en'>('stockbot_lang', 'zh')
   const safeData = data || DEFAULT_CARD_DATA
   const { config: userKeyConfig } = useUserApiKey()
+  const searchIme = useImeGuard()
 
   const [marketFilter, setMarketFilter] = React.useState<'ALL' | 'TW' | 'US' | 'JP' | 'KR' | 'OTHER'>(
     safeData.marketFilter || 'ALL'
@@ -489,6 +491,9 @@ export function EarningsCallCard({ data, standalone = false, onDataLoaded }: Ear
           type="text"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
+          onKeyDown={searchIme.blockImeEnterSubmit}
+          onCompositionStart={searchIme.onCompositionStart}
+          onCompositionEnd={searchIme.onCompositionEnd}
           placeholder={
             lang === 'zh'
               ? '搜尋代號或公司（如：2330、東陽、ASML、SPCX、NVDA），按 Enter 深度檢索...'

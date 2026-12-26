@@ -44,6 +44,9 @@
   - **刪除行銷腔、裝飾徽章與多餘解釋文字**：移除首頁 `Live v4.5`、`AI 智慧投資情報` 標籤、浮誇行銷副標、`隨機靈感`／`快問快答` 標籤及 `法說`／`總經`／`研調` 分類膠囊；精簡首頁三大功能區為單行可點擊入口，移除 `External Data`、`Stockdata REST`、`Investing.com 總經情報`、`最新財報` 等常態標籤，並清除 BYOK 彈窗多餘安全保證卡片與欄位說明小字（主按鈕移除閃亮圖示改回直白「`儲存`」）。
   - **狀態徽章只留給「異常狀況」與移除脈衝雜訊**：常態合規／Neutral／正常流動性／Stage 2 改為純文字顯示，僅於「停權列管（`debarred`）」、「非 `live` 資料狀態」、「`Risk-Off`／`Risk-On` 宏觀風向」、「低流動性滑價警告」與「高影響力總經事件」保留色彩警示，並移除多餘 `animate-pulse`／`animate-ping`。
   - **單一簡潔骨架＋固定容器高度＋整列可點擊**：`SpinnerMessage` 與 `NativeFinancialsCard` 載入態改為單一中灰階固定高度佔位區塊（防版面跳動），`StockPrice` 補齊 `500px` 圓角外框與滿版內層高度，首頁問題卡與關聯圖譜／來源清單改為整列可點擊搭配右側 `›` 箭頭。
+- **全面補強跨瀏覽器中文輸入法（IME）選字防誤送 ([`lib/ime.ts`](lib/ime.ts), [`lib/ime.test.ts`](lib/ime.test.ts), [`lib/hooks/use-enter-submit.tsx`](lib/hooks/use-enter-submit.tsx), [`components/prompt-form.tsx`](components/prompt-form.tsx), [`components/stocks/earnings-call-card.tsx`](components/stocks/earnings-call-card.tsx), [`components/app-sidebar.tsx`](components/app-sidebar.tsx), [`components/chat-history-sheet.tsx`](components/chat-history-sheet.tsx))**：
+  - 新增共用 [`useImeGuard`](lib/ime.ts)／[`isImeComposingEvent`](lib/ime.ts) 防護，完整檢查 `nativeEvent.isComposing`、`keyCode === 229`、`compositionstart`／`compositionend` 狀態與 Safari 選字後 `120ms` 保護窗，徹底解決注音／倉頡／拼音按 Enter 選字即誤送出的問題。
+  - 全面覆蓋主對話框、法說會搜尋列、左側欄對話改名表單與歷史抽屜改名輸入框，並新增 `lib/ime.test.ts` 單元測試。
 
 ---
 
